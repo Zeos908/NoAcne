@@ -17,10 +17,10 @@ People with body-focused repetitive behaviors (BFRBs) are often treated with **h
 
 ## Quick start (Windows 10/11)
 
-Use **64-bit Python 3.11 or 3.12**.
+Use **64-bit Python 3.14** from python.org (the oldest Python that still has a Windows installer). Tick "Add python.exe to PATH" and keep the "py launcher" option. Tested on 3.12, 3.13 and 3.14; all dependencies have Windows wheels for 3.14.
 
 ```bash
-py -3.12 -m venv .venv
+py -3.14 -m venv .venv
 ```
 
 ```bash
