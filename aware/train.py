@@ -32,6 +32,7 @@ LABEL_TO_CLASS = {
     "drinking": "benign", "eating": "benign", "other_near_face": "benign", "none": "benign",
 }
 POSITIVE = {"picking", "nail_biting", "hair"}
+BASE_WINDOWS = "behavior_base_windows.npz"  # cached training windows for personalization
 
 
 def clip_windows(frames, label: str):
@@ -186,16 +187,23 @@ def fit_and_save(X, y, weights, out: Path, kind: str, meta: dict) -> None:
 def retrain_with_feedback(data_dir: Path | None = None, out: Path | None = None,
                           personal_weight: float = 5.0) -> dict:
     """Background personalization: base data + the user's feedback samples."""
-    data_dir = data_dir or project_root() / "data"
-    has_real = data_dir.exists() and any(data_dir.rglob("*.npz"))
-    X, y, groups, _ = load_dataset(data_dir if has_real else None, synthetic=not has_real)
+    cache = models_dir() / BASE_WINDOWS
+    if cache.exists():  # saved by `python -m aware.train`, fast path
+        d = np.load(cache, allow_pickle=False)
+        X, y, has_real = d["X"], d["y"].astype(str), bool(d["real"])
+    else:
+        data_dir = data_dir or project_root() / "data"
+        has_real = data_dir.exists() and any(data_dir.rglob("*.npz"))
+        X, y, groups, _ = load_dataset(data_dir if has_real else None, synthetic=not has_real)
     pX, py = personal_samples()
     w = np.ones(len(y))
     if pX:
         X = np.vstack([X, np.array(pX)])
         y = np.concatenate([y, py])
         w = np.concatenate([w, np.full(len(py), personal_weight)])
-    out = out or models_dir() / "behavior_clf.joblib"
+    if out is None:
+        from .detector import personal_model_path
+        out = personal_model_path()
     meta = {"trained_at": time.time(), "personal_samples": len(py), "real_data": has_real,
             "n_windows": int(len(y))}
     fit_and_save(X, y, w, out, "hgb", meta)
@@ -258,6 +266,9 @@ def main(argv=None) -> None:
             sections += [ce, ""]
             print(ce, "\n")
 
+    base = ~np.isin(groups, ["personal"])
+    np.savez_compressed(a.out.parent / BASE_WINDOWS, X=X[base], y=y[base].astype(str),
+                        real=np.array(bool(real)))
     meta = {"trained_at": time.time(), "source": source, "n_windows": int(len(y)),
             "participants": len(set(groups)), "threshold": a.threshold}
     fit_and_save(X, y, weights, a.out, "hgb", meta)

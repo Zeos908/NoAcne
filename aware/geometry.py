@@ -167,6 +167,12 @@ def frame_stats(frame: FrameData, near_thr: float = 0.15) -> FrameStats:
         hpx = to_pixels(hand.landmarks, frame.width, frame.height)
         dists = np.array([ff.distance(hpx[i]) for i in FINGERTIPS])
         k = int(np.argmin(dists))
+        touching = np.flatnonzero(dists < near_thr)
+        if len(touching) > 1:
+            # Several fingertips "touch" in 2D (often all at distance 0 inside
+            # the outline). The active one is usually the most extended finger.
+            reach = [np.linalg.norm(hpx[FINGERTIPS[j]] - hpx[WRIST]) for j in touching]
+            k = int(touching[int(np.argmax(reach))])
         if dists[k] < near_thr:
             st.hands_near += 1
         if best is None or dists[k] < best[0]:

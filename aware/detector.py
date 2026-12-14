@@ -82,14 +82,22 @@ class ClassifierScorer:
         return out
 
 
+def personal_model_path() -> Path:
+    from .config import data_dir
+    return data_dir() / "behavior_clf_personal.joblib"
+
+
 def load_scorer(use_classifier: bool = True, path: Path | None = None):
+    """Personalized model (user data dir) > base model (models/) > heuristic."""
     from .config import models_dir
-    path = path or models_dir() / "behavior_clf.joblib"
-    if use_classifier and path.exists():
-        try:
-            return ClassifierScorer(path)
-        except Exception as e:  # corrupt / incompatible model: keep working
-            log.warning("could not load classifier (%s); using heuristic", e)
+    candidates = [path] if path else [personal_model_path(), models_dir() / "behavior_clf.joblib"]
+    if use_classifier:
+        for p in candidates:
+            if p.exists():
+                try:
+                    return ClassifierScorer(p)
+                except Exception as e:  # corrupt / incompatible model: keep working
+                    log.warning("could not load classifier %s (%s)", p, e)
     return HeuristicScorer()
 
 
@@ -118,6 +126,7 @@ class Episode:
     alerted: bool = False
     alert_ts: float | None = None
     escalated: bool = False
+    alert_behavior: str | None = None  # behavior named by the latest alert
     feedback: str | None = None
     active_app: str | None = None
     db_id: int | None = None
@@ -204,9 +213,15 @@ class AlertEngine:
                 if win.main_region:
                     ep.regions[win.main_region] += 1
 
-            if best is not None and now >= self.cooldown_until:
+            # Touching first, then it turns out to be picking (both modes on):
+            # one more specific alert, without waiting out the short
+            # face-touch cooldown.
+            upgrade = (best is not None and best != "face_touch" and ep.alert_behavior == "face_touch"
+                       and ep.alert_ts is not None and now - ep.alert_ts >= 2.0)
+            if best is not None and (now >= self.cooldown_until or upgrade):
                 ep.alerted = True
                 ep.alert_ts = now
+                ep.alert_behavior = best
                 ep.alert_vector = win.vector
                 cd = self.t.face_touch_cooldown_s if best == "face_touch" else self.t.cooldown_s
                 self.cooldown_until = now + cd

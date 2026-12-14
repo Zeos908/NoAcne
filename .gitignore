@@ -8,3 +8,5 @@ data/
 build/
 dist/
 *.egg-info/
+models/*.npz
+models/*.json
