@@ -19,10 +19,10 @@ def main():
     import cv2
     import psutil
 
-    from aware.config import Settings
-    from aware.detector import load_scorer
-    from aware.pipeline import Pipeline
-    from aware.tracker import Tracker
+    from noacne.config import Settings
+    from noacne.detector import load_scorer
+    from noacne.pipeline import Pipeline
+    from noacne.tracker import Tracker
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--camera", type=int, default=None)
@@ -34,7 +34,7 @@ def main():
 
     cap, still = None, None
     if a.camera is not None:
-        from aware.camera import open_camera
+        from noacne.camera import open_camera
         cap = open_camera(a.camera)
         if cap is None:
             sys.exit("could not open camera")

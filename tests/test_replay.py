@@ -7,11 +7,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from aware.config import Settings
-from aware.detector import HeuristicScorer, load_scorer
-from aware.replay import find_clips, replay_frames
-from aware.synth import Participant, demo_sequence, make_clip
-from aware.frames import frames_from_npz
+from noacne.config import Settings
+from noacne.detector import HeuristicScorer, load_scorer
+from noacne.replay import find_clips, replay_frames
+from noacne.synth import Participant, demo_sequence, make_clip
+from noacne.frames import frames_from_npz
 
 ROOT = Path(__file__).resolve().parent.parent
 

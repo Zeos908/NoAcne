@@ -8,7 +8,7 @@ from pathlib import Path
 
 from platformdirs import user_config_dir, user_data_dir
 
-APP_NAME = "Aware"
+APP_NAME = "NoAcne"
 APP_VERSION = "0.1.0"
 TLC_URL = "https://www.bfrb.org"
 
@@ -24,17 +24,17 @@ def project_root() -> Path:
 
 
 def models_dir() -> Path:
-    return Path(os.environ.get("AWARE_MODELS_DIR", project_root() / "models"))
+    return Path(os.environ.get("NOACNE_MODELS_DIR", project_root() / "models"))
 
 
 def config_dir() -> Path:
-    p = Path(os.environ.get("AWARE_CONFIG_DIR", user_config_dir(APP_NAME, appauthor=False)))
+    p = Path(os.environ.get("NOACNE_CONFIG_DIR", user_config_dir(APP_NAME, appauthor=False)))
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
 def data_dir() -> Path:
-    p = Path(os.environ.get("AWARE_DATA_DIR", user_data_dir(APP_NAME, appauthor=False)))
+    p = Path(os.environ.get("NOACNE_DATA_DIR", user_data_dir(APP_NAME, appauthor=False)))
     p.mkdir(parents=True, exist_ok=True)
     return p
 

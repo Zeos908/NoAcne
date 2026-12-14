@@ -1,11 +1,11 @@
 import numpy as np
 import pytest
 
-from aware.features import FEATURE_NAMES, WindowFeaturizer, compute_window
-from aware.frames import FrameData
-from aware.geometry import frame_stats
-from aware.pipeline import FaceHold, Pipeline, windows_from_frames
-from aware.config import Settings
+from noacne.features import FEATURE_NAMES, WindowFeaturizer, compute_window
+from noacne.frames import FrameData
+from noacne.geometry import frame_stats
+from noacne.pipeline import FaceHold, Pipeline, windows_from_frames
+from noacne.config import Settings
 from helpers import frame_no_hand, frame_with_tip_at
 
 

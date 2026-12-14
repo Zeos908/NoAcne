@@ -4,12 +4,12 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from aware import stats
-from aware.camera import in_focus_hours
-from aware.config import Settings, sensitivity_to_threshold, threshold_to_sensitivity
-from aware.detector import Episode
-from aware.frames import frames_from_npz, frames_to_npz
-from aware.storage import Storage
+from noacne import stats
+from noacne.camera import in_focus_hours
+from noacne.config import Settings, sensitivity_to_threshold, threshold_to_sensitivity
+from noacne.detector import Episode
+from noacne.frames import frames_from_npz, frames_to_npz
+from noacne.storage import Storage
 from helpers import frame_no_hand, frame_with_tip_at
 
 

@@ -1,8 +1,8 @@
 """Synthetic landmark builders for unit tests."""
 import numpy as np
 
-from aware.frames import FrameData, Hand
-from aware.synth import face_template, hand_pose, place_hand
+from noacne.frames import FrameData, Hand
+from noacne.synth import face_template, hand_pose, place_hand
 
 W, H = 640, 480
 

@@ -8,7 +8,7 @@ and habits, so grouped cross-validation is meaningful *within* synthetic data.
 
 IMPORTANT: synthetic data is a stand-in so the pipeline, tests and demo work
 before real data exists. It does not prove real-world accuracy. Collect real
-clips with `python -m aware.collect` and retrain (see README).
+clips with `python -m noacne.collect` and retrain (see README).
 """
 from __future__ import annotations
 

@@ -36,7 +36,7 @@ def _startup_dir() -> Path:
     return Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
 
 
-SHORTCUT_NAME = "Aware.lnk"
+SHORTCUT_NAME = "NoAcne.lnk"
 
 
 def _launch_target() -> tuple[str, str, str]:
@@ -47,7 +47,7 @@ def _launch_target() -> tuple[str, str, str]:
     pyw = Path(sys.executable).with_name("pythonw.exe")
     py = str(pyw if pyw.exists() else sys.executable)
     root = Path(__file__).resolve().parent.parent
-    return py, "-m aware.main", str(root)
+    return py, "-m noacne.main", str(root)
 
 
 def set_start_with_windows(enabled: bool) -> bool:

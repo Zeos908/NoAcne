@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from aware.geometry import (EDGE_A, EDGE_B, NOSE_TIP, face_frame, frame_stats, hand_metrics,
+from noacne.geometry import (EDGE_A, EDGE_B, NOSE_TIP, face_frame, frame_stats, hand_metrics,
                             is_glasses_zone, region_of)
-from aware.synth import face_template, hand_pose
+from noacne.synth import face_template, hand_pose
 from helpers import H, W, face_px, frame_no_hand, frame_with_tip_at, norm
 
 

@@ -1,4 +1,4 @@
-# PyInstaller spec for Aware. Build with:  pyinstaller aware.spec --noconfirm
+# PyInstaller spec for NoAcne. Build with:  pyinstaller noacne.spec --noconfirm
 # One-folder build (not one-file): starts faster and trips antivirus less.
 from pathlib import Path
 
@@ -12,15 +12,15 @@ if missing:
     raise SystemExit(f"missing {missing}: run `python scripts/get_models.py` first")
 if not (models / "behavior_clf.joblib").exists():
     print("WARNING: models/behavior_clf.joblib not found; the build will use heuristic rules. "
-          "Run `python -m aware.train` first.")
+          "Run `python -m noacne.train` first.")
 
 datas = [(str(p), "models") for p in models.glob("*") if p.suffix in (".task", ".joblib", ".npz", ".json")]
-datas += [(str(root / "aware" / "assets"), "aware/assets")]
+datas += [(str(root / "noacne" / "assets"), "noacne/assets")]
 datas += collect_data_files("mediapipe")
 binaries = collect_dynamic_libs("mediapipe")
 
 a = Analysis(
-    ["run_aware.py"],
+    ["run_noacne.py"],
     pathex=[str(root)],
     binaries=binaries,
     datas=datas,
@@ -33,9 +33,9 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [],
     exclude_binaries=True,
-    name="Aware",
-    icon=str(root / "aware" / "assets" / "icon.ico"),
+    name="NoAcne",
+    icon=str(root / "noacne" / "assets" / "icon.ico"),
     console=False,  # tray app: no console window
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="Aware", upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name="NoAcne", upx=False)

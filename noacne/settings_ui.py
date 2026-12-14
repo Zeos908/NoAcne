@@ -18,12 +18,12 @@ from .ui_common import STYLESHEET, make_icon
 
 PRIVACY_TEXT = (
     "<b>Your camera never leaves your computer.</b><br>"
-    "Aware looks at the webcam image only to find the positions of your hands and face, "
-    "right here on this device. No video or photos are saved or uploaded. Aware stores only "
+    "NoAcne looks at the webcam image only to find the positions of your hands and face, "
+    "right here on this device. No video or photos are saved or uploaded. NoAcne stores only "
     "small notes about each moment it noticed: when, which kind, which part of the face, "
     "and your feedback. You can delete all of it at any time.")
 MEDICAL_TEXT = (
-    "Aware is not a medical device and does not diagnose or treat anything. It supports "
+    "NoAcne is not a medical device and does not diagnose or treat anything. It supports "
     "awareness, the first step of habit reversal training. For real support with skin picking, "
     f"nail biting or hair pulling, visit the TLC Foundation for BFRBs at "
     f"<a href='{TLC_URL}'>{TLC_URL}</a>.")
@@ -91,7 +91,7 @@ class AlertChoices(QWidget):
         self.glow = QCheckBox("Soft glow around the screen edges")
         self.sound = QCheckBox("Gentle chime")
         self.notify = QCheckBox("System notification")
-        self.card = QCheckBox("Small card with a \"False alarm\" button (helps Aware learn)")
+        self.card = QCheckBox("Small card with a \"False alarm\" button (helps NoAcne learn)")
         self.competing = QCheckBox("Suggest a 60-second competing response (from habit reversal training)")
         for cb, val in ((self.glow, s.alert_glow), (self.sound, s.alert_sound),
                         (self.notify, s.alert_notification), (self.card, s.feedback_card),
@@ -137,7 +137,7 @@ class SettingsDialog(QDialog):
 
     def __init__(self, settings: Settings, model_info: str = "", parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Aware - Settings")
+        self.setWindowTitle("NoAcne - Settings")
         self.setWindowIcon(make_icon())
         self.setStyleSheet(STYLESHEET)
         self.resize(560, 600)
@@ -179,7 +179,7 @@ class SettingsDialog(QDialog):
 
         sens = QGroupBox("Sensitivity")
         fl = QFormLayout(sens)
-        fl.addRow(_wrap("Lower sensitivity means fewer alerts. Aware also gets a little less "
+        fl.addRow(_wrap("Lower sensitivity means fewer alerts. NoAcne also gets a little less "
                         "sensitive each time you mark a false alarm."))
         self.sliders = {}
         for b in (*BFRB_BEHAVIORS, "face_touch"):
@@ -204,13 +204,13 @@ class SettingsDialog(QDialog):
     def _alerts(self) -> QWidget:
         w = QWidget()
         lay = QVBoxLayout(w)
-        box = QGroupBox("When Aware notices something")
+        box = QGroupBox("When NoAcne notices something")
         bl = QVBoxLayout(box)
         self.alerts = AlertChoices(self.s)
         self.alerts.test_requested.connect(self._test)
         bl.addWidget(self.alerts)
         lay.addWidget(box)
-        lay.addWidget(_wrap("Alerts are always gentle and private. After one, Aware stays quiet for "
+        lay.addWidget(_wrap("Alerts are always gentle and private. After one, NoAcne stays quiet for "
                             "a while (30 s, or 10 s for face touching)."))
         lay.addStretch()
         return w
@@ -253,7 +253,7 @@ class SettingsDialog(QDialog):
             pl.addWidget(b)
         lay.addWidget(pbox)
 
-        self.autostart = QCheckBox("Start Aware when I sign in to Windows")
+        self.autostart = QCheckBox("Start NoAcne when I sign in to Windows")
         self.autostart.setChecked(self.s.start_with_windows)
         self.autostart.setVisible(IS_WINDOWS)
         lay.addWidget(self.autostart)
@@ -288,7 +288,7 @@ class SettingsDialog(QDialog):
     def _about(self, model_info: str) -> QWidget:
         w = QWidget()
         lay = QVBoxLayout(w)
-        t = QLabel("Aware", objectName="title")
+        t = QLabel("NoAcne", objectName="title")
         lay.addWidget(t)
         lay.addWidget(QLabel(f"Version {APP_VERSION}", objectName="subtitle"))
         lay.addWidget(_wrap(MEDICAL_TEXT, rich=True))
@@ -310,7 +310,7 @@ class SettingsDialog(QDialog):
             QMessageBox.information(self, "No cameras found", camera_help())
             return
         QMessageBox.information(self, "Cameras", "Working cameras: " + ", ".join(f"Camera {i}" for i in found)
-                                + "\n\n(The camera Aware is using right now may not show up here.)")
+                                + "\n\n(The camera NoAcne is using right now may not show up here.)")
 
     def _collect(self) -> Settings:
         s = copy.deepcopy(self.s)
@@ -340,7 +340,7 @@ class SettingsDialog(QDialog):
     def _delete(self) -> None:
         r = QMessageBox.question(
             self, "Delete all data?",
-            "This permanently deletes every logged moment, your feedback, and what Aware "
+            "This permanently deletes every logged moment, your feedback, and what NoAcne "
             "learned from it. Settings are kept. This can't be undone.",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if r == QMessageBox.Yes:
@@ -430,12 +430,12 @@ class CameraCheckPage(_Page):
                 self.result.setText("No camera frames arrived. Check the camera permission above, "
                                     "then try again. You can also continue and fix it later.")
             elif face_ok and self.hand:
-                self.result.setText("✅ Looks great: Aware can see your face and hands.")
+                self.result.setText("✅ Looks great: NoAcne can see your face and hands.")
             elif face_ok:
                 self.result.setText("Your face is clear, but no hand showed up. Make sure your hands "
                                     "are in view when they come up to your face.")
             else:
-                self.result.setText("Aware had trouble seeing your face. Try more light in front of you, "
+                self.result.setText("NoAcne had trouble seeing your face. Try more light in front of you, "
                                     "or move the camera so your whole face is in view.")
             self.start_btn.setText("Check again")
             self.start_btn.setEnabled(True)
@@ -460,18 +460,18 @@ class Onboarding(QWizard):
 
     def __init__(self, settings: Settings, worker_getter):
         super().__init__()
-        self.setWindowTitle("Welcome to Aware")
+        self.setWindowTitle("Welcome to NoAcne")
         self.setWindowIcon(make_icon())
         self.setStyleSheet(STYLESHEET)
         self.setWizardStyle(QWizard.ModernStyle)
         self.resize(640, 620)
         self.s = copy.deepcopy(settings)
         self.addPage(_Page(
-            "Welcome to Aware 👋",
-            "Picking, nail biting and hair pulling often happen on autopilot. Aware uses your "
+            "Welcome to NoAcne 👋",
+            "Picking, nail biting and hair pulling often happen on autopilot. NoAcne uses your "
             "webcam to notice when your hands go to your face, and sends a gentle, private nudge "
             "so you can choose what to do next.<br><br>"
-            "That's <i>awareness training</i>, the first step of habit reversal training. Aware "
+            "That's <i>awareness training</i>, the first step of habit reversal training. NoAcne "
             "also shows your patterns over time, like when and where it happens most.<br><br>"
             + MEDICAL_TEXT, rich=True))
         self.addPage(_Page("Your privacy", PRIVACY_TEXT, rich=True))
@@ -482,7 +482,7 @@ class Onboarding(QWizard):
         self.addPage(goal)
         self.cam = CameraCheckPage(worker_getter)
         self.addPage(self.cam)
-        alerts = _Page("How should Aware nudge you?")
+        alerts = _Page("How should NoAcne nudge you?")
         self.alerts = AlertChoices(self.s)
         self.alerts.test_requested.connect(lambda: self.test_alert.emit(self._collect()))
         alerts.lay.addWidget(self.alerts)
@@ -490,10 +490,10 @@ class Onboarding(QWizard):
         self.addPage(alerts)
         self.addPage(_Page(
             "You're all set 🌿",
-            "Aware now runs quietly in the system tray (bottom-right of the taskbar; it may be "
+            "NoAcne now runs quietly in the system tray (bottom-right of the taskbar; it may be "
             "under the ^ arrow). Right-click the hand icon to pause, see your dashboard, mark a "
             "false alarm or change settings.<br><br>If an alert was wrong, tap <b>False alarm</b>. "
-            "Aware learns from it.", rich=True))
+            "NoAcne learns from it.", rich=True))
 
     def _collect(self) -> Settings:
         s = copy.deepcopy(self.s)

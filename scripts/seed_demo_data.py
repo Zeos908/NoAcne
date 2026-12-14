@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from aware.storage import Storage, sample_db_path  # noqa: E402
+from noacne.storage import Storage, sample_db_path  # noqa: E402
 
 BEHAVIORS = [("picking", 0.45), ("face_touch", 0.30), ("nail_biting", 0.15), ("hair", 0.10)]
 REGIONS = {

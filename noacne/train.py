@@ -1,9 +1,9 @@
 """Train and evaluate the behavior classifier.
 
-    python -m aware.train                      # real clips in data/ (+ personal feedback)
-    python -m aware.train --synthetic          # add synthetic clips (bootstrap)
-    python -m aware.train --synthetic-only     # no real data yet: synthetic only
-    python -m aware.train --clip-eval          # also replay held-out clips per fold
+    python -m noacne.train                      # real clips in data/ (+ personal feedback)
+    python -m noacne.train --synthetic          # add synthetic clips (bootstrap)
+    python -m noacne.train --synthetic-only     # no real data yet: synthetic only
+    python -m noacne.train --clip-eval          # also replay held-out clips per fold
 
 Evaluation uses GroupKFold grouped by participant, so nobody appears in both
 the training and the test folds. Metrics are reported at the alert threshold,
@@ -190,7 +190,7 @@ def retrain_with_feedback(data_dir: Path | None = None, out: Path | None = None,
                           personal_weight: float = 5.0) -> dict:
     """Background personalization: base data + the user's feedback samples."""
     cache = models_dir() / BASE_WINDOWS
-    if cache.exists():  # saved by `python -m aware.train`, fast path
+    if cache.exists():  # saved by `python -m noacne.train`, fast path
         d = np.load(cache, allow_pickle=False)
         X, y, has_real = d["X"], d["y"].astype(str), bool(d["real"])
     else:
@@ -231,7 +231,7 @@ def main(argv=None) -> None:
     use_synth = a.synthetic or a.synthetic_only
     X, y, groups, clips = load_dataset(data_dir, use_synth, a.synth_participants, a.synth_clips)
     if len(y) == 0:
-        raise SystemExit(f"No clips found in {a.data}. Record some with `python -m aware.collect`, "
+        raise SystemExit(f"No clips found in {a.data}. Record some with `python -m noacne.collect`, "
                          "or run with --synthetic-only to bootstrap.")
     real = sorted({g for g in groups if not g.startswith("synth")})
     print(f"{len(y)} windows from {len(clips)} clips, {len(set(groups))} participants "

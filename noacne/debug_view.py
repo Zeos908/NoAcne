@@ -1,9 +1,9 @@
 """Live camera view with landmarks, face regions and the detector's scores.
 
-    python -m aware.debug_view              # live webcam (dev view)
-    python -m aware.debug_view --camera 1
-    python -m aware.debug_view --replay data/p01/picking/clip.npz
-    python -m aware.debug_view --synthetic-demo   # no camera needed
+    python -m noacne.debug_view              # live webcam (dev view)
+    python -m noacne.debug_view --camera 1
+    python -m noacne.debug_view --replay data/p01/picking/clip.npz
+    python -m noacne.debug_view --synthetic-demo   # no camera needed
 
 The same widget is the tray's "Demo mode": judges can watch the classifier
 decide "resting" vs "picking" in real time.
@@ -74,7 +74,7 @@ class LiveView(QWidget):
 
     def __init__(self, settings: Settings, tuning: Tuning | None = None, demo: bool = False):
         super().__init__()
-        self.setWindowTitle("Aware - Demo mode" if demo else "Aware - Debug view")
+        self.setWindowTitle("NoAcne - Demo mode" if demo else "NoAcne - Debug view")
         self.setWindowIcon(make_icon())
         self.setStyleSheet(STYLESHEET)
         self.t = tuning or Tuning()

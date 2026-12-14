@@ -1,4 +1,4 @@
-"""Aware tray app: `python -m aware.main`."""
+"""NoAcne tray app: `python -m noacne.main`."""
 from __future__ import annotations
 
 import argparse
@@ -16,7 +16,7 @@ from .config import (APP_NAME, BFRB_BEHAVIORS, TLC_URL, Settings, Tuning, config
                      data_dir)
 from .ui_common import STATE_COLORS, STYLESHEET, make_icon
 
-log = logging.getLogger("aware")
+log = logging.getLogger("noacne")
 
 STATE_TEXT = {"starting": "Starting…", "running": "Watching gently", "paused": "Paused",
               "off_hours": "Outside focus hours (camera off)", "no_camera": "Camera unavailable",
@@ -35,7 +35,7 @@ class RetrainThread(QThread):
             self.done.emit(e)
 
 
-class AwareApp(QObject):
+class NoAcneApp(QObject):
     def __init__(self, app: QApplication, tuning: Tuning | None = None):
         super().__init__()
         from .storage import Storage
@@ -90,7 +90,7 @@ class AwareApp(QObject):
         dev.addAction("Get support (TLC Foundation)").triggered.connect(
             lambda: QDesktopServices.openUrl(QUrl(TLC_URL)))
         m.addSeparator()
-        m.addAction("Quit Aware").triggered.connect(self.quit)
+        m.addAction("Quit NoAcne").triggered.connect(self.quit)
         self.menu = m
         self.tray.setContextMenu(m)
 
@@ -228,7 +228,7 @@ class AwareApp(QObject):
             self.worker.update_settings(s)
             self.worker.request_quiet()
         if not from_card:
-            self.tray.showMessage(APP_NAME, "Thanks. Aware will be a little less jumpy about that.",
+            self.tray.showMessage(APP_NAME, "Thanks. NoAcne will be a little less jumpy about that.",
                                   QSystemTrayIcon.Information, 4000)
         self._maybe_retrain()
 
@@ -330,7 +330,7 @@ class AwareApp(QObject):
 
         def make():
             v = LiveView(self.settings, self.t, demo=True)
-            v.setWindowTitle("Aware - Demo (synthetic replay, no camera)")
+            v.setWindowTitle("NoAcne - Demo (synthetic replay, no camera)")
             v.resize(1100, 580)
             v._driver = ReplayDriver(v, demo_sequence(), self.settings)
             v.closed.connect(v._driver.timer.stop)
@@ -411,7 +411,7 @@ class AwareApp(QObject):
                 s.onboarded = True
             self.apply_settings(s)
             self.ensure_worker()
-            self.tray.showMessage(APP_NAME, "Aware is running in the tray. Right-click the hand "
+            self.tray.showMessage(APP_NAME, "NoAcne is running in the tray. Right-click the hand "
                                   "icon any time.", QSystemTrayIcon.Information, 6000)
         wiz.finished.connect(finished)
         wiz.show()
@@ -451,7 +451,7 @@ def selftest() -> int:
 
 
 def main(argv=None) -> None:
-    ap = argparse.ArgumentParser(description="Aware: gentle face-touch and skin-picking awareness")
+    ap = argparse.ArgumentParser(description="NoAcne: gentle face-touch and skin-picking awareness")
     ap.add_argument("--onboarding", action="store_true", help="show the first-run wizard again")
     ap.add_argument("--selftest", action="store_true", help="check models and detection, then exit")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -460,7 +460,7 @@ def main(argv=None) -> None:
         sys.exit(selftest())
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-                        handlers=[logging.FileHandler(data_dir() / "aware.log", encoding="utf-8"),
+                        handlers=[logging.FileHandler(data_dir() / "noacne.log", encoding="utf-8"),
                                   logging.StreamHandler()])
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
@@ -468,21 +468,21 @@ def main(argv=None) -> None:
     app.setStyleSheet(STYLESHEET)
     app.setWindowIcon(make_icon())
 
-    lock = QLockFile(str(config_dir() / "aware.lock"))
+    lock = QLockFile(str(config_dir() / "noacne.lock"))
     lock.setStaleLockTime(0)
     if not lock.tryLock(100):
-        QMessageBox.information(None, APP_NAME, "Aware is already running. Look for the hand icon in "
+        QMessageBox.information(None, APP_NAME, "NoAcne is already running. Look for the hand icon in "
                                 "the system tray (it may be under the ^ arrow).")
         return
     if not QSystemTrayIcon.isSystemTrayAvailable():
-        QMessageBox.warning(None, APP_NAME, "No system tray found. Aware needs one to run in the background.")
+        QMessageBox.warning(None, APP_NAME, "No system tray found. NoAcne needs one to run in the background.")
         return
 
-    aware = AwareApp(app)
+    noacne = NoAcneApp(app)
     if a.onboarding:
-        aware.settings.onboarded = False
-    aware.start()
-    app.aboutToQuit.connect(lambda: aware.worker and (aware.worker.stop(), aware.worker.wait(3000)))
+        noacne.settings.onboarded = False
+    noacne.start()
+    app.aboutToQuit.connect(lambda: noacne.worker and (noacne.worker.stop(), noacne.worker.wait(3000)))
     code = app.exec()
     lock.unlock()
     sys.exit(code)

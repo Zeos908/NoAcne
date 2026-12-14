@@ -1,6 +1,6 @@
-from aware.config import Settings, Tuning
-from aware.detector import AlertEngine, HeuristicScorer, face_touch_score, ramp
-from aware.features import FEATURE_NAMES, Window
+from noacne.config import Settings, Tuning
+from noacne.detector import AlertEngine, HeuristicScorer, face_touch_score, ramp
+from noacne.features import FEATURE_NAMES, Window
 
 
 def win(ts, **f):

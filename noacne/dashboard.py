@@ -77,7 +77,7 @@ class Dashboard(QWidget):
         super().__init__()
         self.settings = settings
         self.real_storage = storage
-        self.setWindowTitle("Aware - Your patterns")
+        self.setWindowTitle("NoAcne - Your patterns")
         self.setWindowIcon(make_icon())
         self.setStyleSheet(STYLESHEET)
         self.resize(980, 760)
@@ -143,7 +143,7 @@ class Dashboard(QWidget):
                             "stopped within 10 s of a nudge"))
         lay.addLayout(row)
         cmp = stats.week_comparison(eps, now)
-        msg = QLabel(cmp or "No moments logged yet. Aware is watching out for you in the background.")
+        msg = QLabel(cmp or "No moments logged yet. NoAcne is watching out for you in the background.")
         msg.setWordWrap(True)
         msg.setStyleSheet("color: #3BA776; font-size: 11pt;")
         lay.addWidget(msg)
@@ -214,7 +214,7 @@ class Dashboard(QWidget):
             self.grid.addWidget(card, 4, 0, 1, 2)
 
     def export_csv(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Export episodes", "aware_episodes.csv", "CSV (*.csv)")
+        path, _ = QFileDialog.getSaveFileName(self, "Export episodes", "noacne_episodes.csv", "CSV (*.csv)")
         if not path:
             return
         st, sample = self.storage()

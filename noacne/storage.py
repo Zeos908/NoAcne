@@ -49,7 +49,7 @@ EPISODE_COLUMNS = ("id", "start_ts", "end_ts", "behavior", "region", "peak_conf"
 
 
 def default_db_path() -> Path:
-    return data_dir() / "aware.sqlite"
+    return data_dir() / "noacne.sqlite"
 
 
 def sample_db_path() -> Path:

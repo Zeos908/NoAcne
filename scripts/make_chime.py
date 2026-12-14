@@ -1,4 +1,4 @@
-"""Generate the soft alert chime (aware/assets/chime.wav). Run once; the output is committed."""
+"""Generate the soft alert chime (noacne/assets/chime.wav). Run once; the output is committed."""
 import wave
 from pathlib import Path
 
@@ -16,7 +16,7 @@ def tone(freq, dur, start, total):
 total = 1.2
 sig = 0.5 * tone(659.25, 1.0, 0.0, total) + 0.45 * tone(987.77, 1.0, 0.16, total)  # E5, B5
 sig = sig / np.abs(sig).max() * 0.35
-out = Path(__file__).resolve().parent.parent / "aware" / "assets" / "chime.wav"
+out = Path(__file__).resolve().parent.parent / "noacne" / "assets" / "chime.wav"
 with wave.open(str(out), "wb") as w:
     w.setnchannels(1)
     w.setsampwidth(2)

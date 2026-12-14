@@ -1,7 +1,7 @@
 """Labeled data collection: record landmark clips (never video) for training.
 
-    python -m aware.collect --participant p01
-    python -m aware.collect --participant p01 --seconds 10 --camera 1
+    python -m noacne.collect --participant p01
+    python -m noacne.collect --participant p01 --seconds 10 --camera 1
 
 Pick a label, press Record (or Space), act out the behavior, and the clip
 stops by itself after --seconds (or press Stop). Clips are saved as
@@ -50,7 +50,7 @@ class Collector(QWidget):
         super().__init__()
         from .camera import DetectionWorker
         self.out_dir, self.pid, self.seconds, self.save_video = out_dir, participant, seconds, save_video
-        self.setWindowTitle(f"Aware - Data collection ({participant})")
+        self.setWindowTitle(f"NoAcne - Data collection ({participant})")
         self.setWindowIcon(make_icon())
         self.setStyleSheet(STYLESHEET)
         self.resize(1150, 620)

@@ -12,6 +12,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 @pytest.fixture(autouse=True)
 def isolated_dirs(tmp_path, monkeypatch):
     """Never touch the real user config/data directories from tests."""
-    monkeypatch.setenv("AWARE_CONFIG_DIR", str(tmp_path / "cfg"))
-    monkeypatch.setenv("AWARE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("NOACNE_CONFIG_DIR", str(tmp_path / "cfg"))
+    monkeypatch.setenv("NOACNE_DATA_DIR", str(tmp_path / "data"))
     yield

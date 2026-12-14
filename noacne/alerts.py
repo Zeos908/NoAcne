@@ -132,7 +132,7 @@ class FeedbackCard(_FloatingCard):
         self.text.setFixedWidth(300)
         row = QHBoxLayout()
         self.btn_false = QPushButton("False alarm")
-        self.btn_false.setToolTip("That wasn't me picking. Aware will learn from this.")
+        self.btn_false.setToolTip("That wasn't me picking. NoAcne will learn from this.")
         self.btn_ok = QPushButton("Thanks", objectName="primary")
         self.btn_ok.setToolTip("Yes, that was it.")
         row.addWidget(self.btn_false)

@@ -1,12 +1,12 @@
 @echo off
-REM Build the Windows app into dist\Aware\Aware.exe  (run from a venv with requirements-dev.txt installed)
+REM Build the Windows app into dist\NoAcne\NoAcne.exe  (run from a venv with requirements-dev.txt installed)
 setlocal
 python scripts\get_models.py || exit /b 1
 if not exist models\behavior_clf.joblib (
   echo No trained model found: training the bootstrap model...
-  python -m aware.train --synthetic || exit /b 1
+  python -m noacne.train --synthetic || exit /b 1
 )
-pyinstaller aware.spec --noconfirm --clean || exit /b 1
-dist\Aware\Aware.exe --selftest
+pyinstaller noacne.spec --noconfirm --clean || exit /b 1
+dist\NoAcne\NoAcne.exe --selftest
 echo.
-echo Built dist\Aware\Aware.exe  (zip the whole dist\Aware folder to share it)
+echo Built dist\NoAcne\NoAcne.exe  (zip the whole dist\NoAcne folder to share it)

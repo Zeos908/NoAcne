@@ -1,10 +1,10 @@
 """Replay recorded (or synthetic) landmark clips through the full detector.
 
-    python -m aware.replay data/                    # every clip under data/
-    python -m aware.replay data/p01/picking/x.npz   # one clip
-    python -m aware.replay --synthetic              # synthetic clips, per label
-    python -m aware.replay --demo                   # the rehearsed demo sequence
-    python -m aware.replay data/ --heuristic        # ignore the trained model
+    python -m noacne.replay data/                    # every clip under data/
+    python -m noacne.replay data/p01/picking/x.npz   # one clip
+    python -m noacne.replay --synthetic              # synthetic clips, per label
+    python -m noacne.replay --demo                   # the rehearsed demo sequence
+    python -m noacne.replay data/ --heuristic        # ignore the trained model
 
 Prints, per clip label, how often an alert fired. Useful for tuning
 thresholds without a camera, and used by the regression tests.

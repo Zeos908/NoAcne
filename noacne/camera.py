@@ -20,14 +20,14 @@ from .config import Settings, Tuning
 log = logging.getLogger(__name__)
 
 CAMERA_HELP_WINDOWS = (
-    "Aware couldn't open your camera.\n\n"
+    "NoAcne couldn't open your camera.\n\n"
     "On Windows, check Settings > Privacy & security > Camera, and make sure both "
     "\"Camera access\" and \"Let desktop apps access your camera\" are on. "
     "Also close other apps that might be using the camera (Teams, Zoom, the Camera app), "
-    "or pick a different camera in Aware's settings.")
+    "or pick a different camera in NoAcne's settings.")
 CAMERA_HELP_OTHER = (
-    "Aware couldn't open your camera. Check that no other app is using it, that this app "
-    "has camera permission, or pick a different camera in Aware's settings.")
+    "NoAcne couldn't open your camera. Check that no other app is using it, that this app "
+    "has camera permission, or pick a different camera in NoAcne's settings.")
 
 
 def camera_help() -> str:
