@@ -199,16 +199,16 @@ class Collector(QWidget):
             self.last_saved.append(vp)
         self.images = []
         warn = "  (face often not found: check lighting)" if face_frac < 0.6 else ""
-        self.status.setText(f"Saved {len(frames)} frames{warn}")
         self._refresh()
+        self.status.setText(f"Saved {len(frames)} frames{warn}")
 
     def delete_last(self) -> None:
         for p in self.last_saved:
             p.unlink(missing_ok=True)
+        self._refresh()
         if self.last_saved:
             self.status.setText("Deleted last clip")
         self.last_saved = []
-        self._refresh()
 
     def closeEvent(self, e) -> None:
         self.worker.stop()

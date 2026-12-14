@@ -65,6 +65,8 @@ def load_dataset(data_dir: Path | None, synthetic: bool, synth_participants: int
     if data_dir and data_dir.exists():
         from .replay import find_clips
         for pid, label, path in find_clips(data_dir):
+            if "test" in path.relative_to(data_dir).parts[:-3]:
+                continue  # data/test/ is the held-out set for tests/test_replay.py
             frames, _ = frames_from_npz(path)
             add(pid, label, frames)
     if synthetic:

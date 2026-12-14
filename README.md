@@ -1,0 +1,208 @@
+# Aware
+
+*Working name.* Aware is a Windows desktop app that uses your webcam to notice, in real time, when your hands go to your face for **skin picking, nail biting, or hair pulling/twirling**. It also has an **"any face touching" mode** for skin care. It sends a gentle, private nudge ("Hands check 👋") and keeps a log of when and where it happens, so you can spot your patterns.
+
+People with body-focused repetitive behaviors (BFRBs) are often treated with **habit reversal training**, which starts with *awareness training*: learning to notice the behavior while it's happening. Aware automates that step.
+
+> **Not a medical device.** Aware doesn't diagnose or treat anything. It supports awareness and doesn't replace professional help. For real support, see the **TLC Foundation for BFRBs: https://www.bfrb.org**.
+
+## Privacy
+
+- **Everything runs on your computer.** Hand and face tracking (MediaPipe) and the classifier run locally.
+- **No video or photos are saved or uploaded.** The camera image is used only to find hand and face landmark positions, then discarded.
+- **What is stored:** for each moment Aware noticed, the start and end time, the behavior type, the face region, the confidence, whether a nudge fired, and your feedback. False-alarm feedback also stores that moment's numeric feature vector, so Aware can learn from it. If you turn on the opt-in setting, Aware also records the name of the app that was in front (for example `chrome.exe`). It never records window titles.
+- **Network:** The only network access is the one-time model download in `scripts/get_models.py`. The Windows build bundles the models, so the app itself never goes online.
+- **Delete everything:** Settings → Privacy → *Delete all my data*.
+- Data and settings live in `%LOCALAPPDATA%\Aware\`. Settings → Privacy → *Open data folder* opens it.
+
+## Quick start (Windows 10/11)
+
+Use **64-bit Python 3.11 or 3.12**.
+
+```bash
+py -3.12 -m venv .venv
+```
+
+```bash
+.venv\Scripts\activate
+```
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+```bash
+python scripts/get_models.py
+```
+
+```bash
+python -m aware.train --synthetic-only
+```
+
+```bash
+python -m aware.main
+```
+
+The first launch opens onboarding: what Aware does, the privacy promise, what you want help with, a 10-second camera check, and alert style. After that Aware lives in the system tray (it may be under the **^** arrow). Right-click the hand icon for **Pause**, **Dashboard**, **Demo mode**, **Settings**, **That wasn't me picking (false alarm)**, and **Quit**.
+
+**If the camera doesn't open:** go to Windows Settings → Privacy & security → Camera and turn on both *Camera access* and *Let desktop apps access your camera*. Also close Teams, Zoom, or the Camera app. Aware tries the DirectShow backend first and falls back to the default backend.
+
+### Other entry points
+
+| Command | What it does |
+|---|---|
+| `python -m aware.main` | Tray app |
+| `python -m aware.main --onboarding` | Show the first-run wizard again |
+| `python -m aware.main --selftest` | Check models + detection without a camera |
+| `python -m aware.debug_view` | Live camera view with landmarks, face regions and scores (M0) |
+| `python -m aware.debug_view --synthetic-demo` | The same view, replaying synthetic landmarks (no camera needed) |
+| `python -m aware.collect -p p01` | Record labeled landmark clips |
+| `python -m aware.train` | Train + evaluate the classifier |
+| `python -m aware.replay data/` | Replay clips through the full detector |
+| `python scripts/seed_demo_data.py` | Create a separate sample week for the dashboard |
+| `python scripts/benchmark.py --camera 0` | Measure CPU use |
+| `python -m pytest` | Tests |
+
+## Build the Windows app
+
+```bash
+build_windows.bat
+```
+
+This downloads the models if needed, trains the bootstrap model if there isn't one, runs PyInstaller in **one-folder** mode (`aware.spec`), and then runs `dist\Aware\Aware.exe --selftest`. To share the app, zip the whole `dist\Aware` folder. **Test the build on a clean Windows user account before the demo.** The build has been verified on Linux (where the self-test passes), but not yet on Windows.
+
+## How detection works
+
+```
+camera (5 fps idle / 15 fps when a hand is near the face)
+  → MediaPipe HandLandmarker (2 hands) + FaceLandmarker (478 points), VIDEO mode
+  → occlusion fallback: keep the last face for ≤ 2 s if a hand covers it
+  → per-frame geometry in a face-local frame (nose origin, eye-line rotation, face-width scale)
+  → 2 s sliding windows every 0.5 s → 36 features
+  → classifier (or heuristic rules if no model) → class probabilities
+  → alert state machine (3 windows ≥ threshold, cooldown, one escalation, episode logging)
+```
+
+- **Face frame** (`aware/geometry.py`): Landmark indices were checked against a real FaceLandmarker detection: 1 nose tip, 10 forehead top, 152 chin, 13/14 inner lips, 33/263 outer eye corners, 234/454 face edges. Regions (forehead, eyebrows, left/right cheek, nose, mouth, chin, jaw, hairline/scalp) are defined geometrically in face-local units, so they stay put when you tilt your head or lean in. A scalp ellipse above the mesh lets fingers in your hair count as "near".
+- **Features** (`aware/features.py`): `near_frac`, distances, `dwell_s`, pinch (thumb tip to index/middle tip ÷ hand size), hand openness, `jitter` (fingertip speed while near), `jitter_hf` (2–7.5 Hz motion energy), region histogram, `region_repeat`, `spot_spread`, `mouth_frac`, `hairline_frac`, fingertips touching, hand scale (a weak depth cue), wrist position, and the glasses zone. Live inference and training use exactly the same code.
+- **Scoring** (`aware/detector.py`): A HistGradientBoosting classifier (`models/behavior_clf.joblib`) outputs `benign / picking / nail_biting / hair`. If no model file exists, the heuristic rules from the spec are used instead.
+- **Alerts:** An alert fires after 3 consecutive windows at or above the threshold (~1.5 s). Then come a 30 s cooldown (10 s for face touching), one gentle escalation if the behavior is still going 10 s later, and an episode log entry.
+- **Face-touch mode:** Any fingertip contact for ≥ 1 s triggers an alert, except for adjusting glasses (nose bridge/temple, < 1.5 s) and drinking (closed grip at the lower face, < 3 s). These are logged as `face_touch`. In "Both" mode, if a touch turns out to be picking, you get one more specific alert.
+- **Personalization:** Each *False alarm* raises that behavior's threshold by 0.02, up to 0.9. After 3 days without a false alarm, the threshold drifts back down by 0.01/day. Once you've given ≥ 20 feedback samples, Aware retrains in a background thread on the base data plus your samples (weighted ×5) and saves a personal model in your data folder. *Delete all my data* removes that model too.
+
+## Data collection and retraining (do this before the competition)
+
+The model that ships today is trained on **synthetic** landmark data (`aware/synth.py`): a real face-mesh template plus a simple animated 21-point hand acting out each label. Synthetic data proves the pipeline works end to end. **It doesn't prove the model works on real people.** Replace it with real data:
+
+1. Record clips. Aim for **at least 5 people**, **~15 × 10 s clips per label each**, with varied lighting, glasses on and off, and both hands:
+   ```bash
+   python -m aware.collect -p p01
+   ```
+   Pick a label → **Space** → act it out (there's a 3 s countdown and recording stops by itself). Labels: `picking, nail_biting, hair, resting_chin, scratch, glasses, drinking, eating, other_near_face, none`. Only landmarks are saved, to `data/<participant>/<label>/<clip>.npz`. The dev-only `--save-video` flag also writes video; it's off by default and prints a warning. Simulated picking is fine for a first version.
+2. Train and evaluate. GroupKFold by participant means nobody appears in both train and test:
+   ```bash
+   python -m aware.train --clip-eval --report docs/RESULTS.md
+   ```
+   To keep synthetic clips as extra data, add `--synthetic`. The command prints per-class precision and recall plus confusion matrices for a RandomForest baseline and the shipped HistGradientBoosting model. It reports them **at the 0.7 alert threshold**, because false alarms are what make people uninstall.
+3. Keep a few people's clips out of training as a held-out set in `data/test/<participant>/<label>/`. `pytest` then replays them through the full alert pipeline (`tests/test_replay.py::test_real_clips`). `train.py` skips `data/test/` automatically.
+4. Tune thresholds without a camera:
+   ```bash
+   python -m aware.replay data/ -v
+   ```
+
+## Results
+
+Full tables are in [`docs/RESULTS.md`](docs/RESULTS.md), regenerated by `python -m aware.train … --report docs/RESULTS.md`.
+
+> ⚠️ **Current numbers are from synthetic data only. Don't cite them as real-world accuracy.** They will be replaced once real clips are collected.
+
+Synthetic results: 8 simulated participants, GroupKFold, threshold 0.7. These are window-level numbers for the shipped HistGradientBoosting model:
+
+| class | precision | recall |
+|---|---|---|
+| picking | 0.999 | 0.971 |
+| nail_biting | 0.971 | 0.998 |
+| hair | 1.000 | 0.999 |
+| benign | 0.999 | 1.000 |
+
+Held-out clip replay through the full alert pipeline: an alert fired in 98–100% of picking, nail-biting and hair clips, and in 0% of resting-chin, scratch, glasses, drinking, eating, other and none clips. The main confusion is picking near the mouth being labeled nail biting, which is plausible. Synthetic behavior is much cleaner than real behavior, so **expect real-data numbers to be noticeably lower**.
+
+## Resource use
+
+`python scripts/benchmark.py --camera 0` (or `--image face.jpg`) prints process CPU (% of one core) and per-frame latency at 5 and 15 fps.
+
+| Machine | Idle (5 fps) | Active (15 fps) | Latency |
+|---|---|---|---|
+| 4-vCPU Linux cloud VM, still image, no GPU | 28% of one core (~7% of total) | 71% of one core (~18% of total) | ~39 ms median |
+| *Team laptop (Windows), webcam* | *TODO: measure* | | |
+
+MediaPipe's palm detector costs the most when no hand is visible (~24 ms per frame). When Aware is paused or outside focus hours, the camera is released (the light turns off) and CPU use drops to about zero.
+
+## Demo script (competition)
+
+1. Before the demo, run `python scripts/seed_demo_data.py` and turn on Settings → Privacy → *Show sample data*. The dashboard then shows a labeled **SAMPLE DATA** week. Turn the setting off afterwards. Sample data lives in its own database and never mixes with real data.
+2. In Settings, set *What do you want help with?* to **Picking / biting / pulling habits**. In "Both" or skin-care mode, resting your chin on your hand correctly counts as *face touching*, which spoils the contrast.
+3. Tray → **Demo mode** opens the live camera with the face regions, the detected region, and live probability bars. A black tick on each bar marks the alert threshold.
+4. **The side-by-side moment:** rest your chin in your hand for ~20 s (the benign bar stays high and no alert fires), then pick at your cheek (the picking bar rises, then come the glow, the chime and the card). Rehearse this exact sequence on the demo laptop, in the demo room's lighting.
+5. Tap **False alarm** on the card to show that the app learns.
+6. Backup if the camera fails: Tray → More → **Demo without camera (synthetic replay)** plays the same sequence from synthetic landmarks.
+7. Show the dashboard and the CSV export, then the Privacy tab.
+
+**Check the competition rules** for demo video length, submission format, and any limits on third-party libraries or pretrained models. Aware uses Google's pretrained MediaPipe hand and face landmark models (Apache 2.0) and open-source Python libraries (PySide6 is LGPL; scikit-learn, OpenCV and pyqtgraph use BSD/MIT/Apache-style licenses).
+
+## Manual test checklist
+
+Run these with `python -m aware.debug_view` and in the tray app:
+
+- [ ] Bright, dim, and backlit lighting
+- [ ] With and without glasses (adjusting glasses shouldn't alert)
+- [ ] Left hand, right hand, and both hands at once
+- [ ] Leaning back and leaning forward (regions stay on the face)
+- [ ] Touching a cheek: regions don't disappear (occlusion fallback; the mesh dims while it's held)
+- [ ] Chin resting in a hand for 30 s: no alert in BFRB mode
+- [ ] Simulated cheek picking for ~4 s: glow alert fires
+- [ ] Cooldown: no second alert within 30 s; one stronger nudge if picking continues 10 s
+- [ ] Drinking from a mug: no alert
+- [ ] Typing: no alert, idle frame rate (tooltip shows ~5 fps)
+- [ ] Phone call with a hand at the ear: no alert (BFRB mode)
+- [ ] Pause 15 min: the camera light turns off; Resume works
+- [ ] Focus hours: the camera is off outside the schedule
+- [ ] Quit and restart: episodes are still on the dashboard; CSV export opens in Excel
+- [ ] *Delete all my data* empties the dashboard
+- [ ] Windows build on a clean user account: `Aware.exe --selftest`, then a normal launch
+
+## Known limitations
+
+- 2D webcam tracking can't tell a hand **in front of** the face from a hand **touching** it. Dwell time, hand scale, and the classifier reduce this but can't remove it.
+- Contact is measured at the **fingertips**. A fist under the chin (knuckles touching, fingertips curled away) may not count as face touching.
+- It only works while you're in front of the camera. It doesn't cover picking on the phone or away from the desk.
+- The shipped model is trained on **synthetic** motion. Real accuracy depends on collecting real clips, and even then the first models will come from simulated behavior by a small group, so accuracy will vary across people.
+- The overlay glow covers the primary screen only.
+- Not a medical device. It supports awareness and doesn't replace professional help: https://www.bfrb.org
+
+## Project layout
+
+```
+aware/
+  main.py          tray app, event handling, personalization, --selftest
+  camera.py        QThread worker: capture, adaptive fps, pause/focus hours, camera help
+  tracker.py       MediaPipe hand + face landmarkers -> FrameData
+  geometry.py      face-local frame, regions, per-frame measurements
+  features.py      2 s sliding-window features
+  pipeline.py      occlusion fallback + featurizer + scorer + alert engine (shared live/replay/train)
+  detector.py      heuristic + classifier scoring, face-touch rule, alert state machine
+  alerts.py        screen-edge glow, chime, notification, feedback card, competing response
+  storage.py       SQLite (episodes, feedback_samples, sessions), CSV export
+  stats.py         dashboard numbers (pure functions)
+  dashboard.py     stats window (pyqtgraph)
+  settings_ui.py   settings window + onboarding wizard
+  debug_view.py    live/replay view; also the tray's Demo mode
+  collect.py       labeled landmark recording
+  train.py         training, grouped CV, held-out clip replay, background retrain
+  replay.py        run clips through the detector without a camera
+  synth.py         synthetic landmark clips (bootstrap/tests/offline demo)
+  platform_win.py  active app name (opt-in), start with Windows
+scripts/           get_models, seed_demo_data, benchmark, make_chime
+tests/             pytest: geometry, features, alert timing, storage/stats, replay
+aware.spec, build_windows.bat   PyInstaller one-folder build
+```

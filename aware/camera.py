@@ -45,9 +45,11 @@ def open_camera(index: int):
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
             cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # always read a fresh frame
-            ok, frame = cap.read()
-            if ok and frame is not None:
-                return cap
+            for _ in range(10):  # some webcams return a few empty frames while warming up
+                ok, frame = cap.read()
+                if ok and frame is not None:
+                    return cap
+                time.sleep(0.1)
         if cap is not None:
             cap.release()
     return None

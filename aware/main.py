@@ -419,11 +419,45 @@ class AwareApp(QObject):
         wiz.activateWindow()
 
 
+def selftest() -> int:
+    """Check a build without a camera: models load, tracking runs, the demo
+    sequence alerts on picking and not on chin resting. Prints OK / FAIL."""
+    import numpy as np
+
+    from .detector import load_scorer
+    from .replay import replay_frames
+    from .synth import demo_sequence
+    from .tracker import Tracker
+    try:
+        tr = Tracker()
+        fr = tr.process(np.zeros((480, 640, 3), np.uint8), time.time(), 1)
+        tr.close()
+        print(f"tracker ok (face found on blank image: {fr.face is not None})")
+        scorer = load_scorer(True)
+        print(f"scorer: {scorer.name}")
+        (_, rest), (_, pick) = demo_sequence()
+        s = Settings(mode="bfrb")
+        r1, r2 = replay_frames(rest, s, scorer), replay_frames(pick, s, scorer)
+        ok = not r1.alerts and any(a.behavior == "picking" for a in r2.alerts)
+        print(f"demo replay: chin rest alerts={[a.behavior for a in r1.alerts]}, "
+              f"picking alerts={[a.behavior for a in r2.alerts]}")
+        from .alerts import ASSETS_DIR
+        ok = ok and (ASSETS_DIR / "chime.wav").exists()
+        print("SELFTEST OK" if ok else "SELFTEST FAIL")
+        return 0 if ok else 1
+    except Exception as e:
+        print(f"SELFTEST FAIL: {e!r}")
+        return 1
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="Aware: gentle face-touch and skin-picking awareness")
     ap.add_argument("--onboarding", action="store_true", help="show the first-run wizard again")
+    ap.add_argument("--selftest", action="store_true", help="check models and detection, then exit")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
+    if a.selftest:
+        sys.exit(selftest())
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
                         handlers=[logging.FileHandler(data_dir() / "aware.log", encoding="utf-8"),

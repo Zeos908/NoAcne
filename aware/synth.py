@@ -200,14 +200,14 @@ def _rest_px(scene: Scene, left: bool) -> np.ndarray:
 # --------------------------------------------------------------------- clips
 
 def make_clip(label: str, p: Participant, rng: np.random.Generator,
-              duration: float = 10.0) -> list[FrameData]:
+              duration: float = 10.0, **opts) -> list[FrameData]:
     sc = Scene(p, rng, duration)
     left = p.dominant_left if rng.random() < 0.75 else not p.dominant_left
     size = p.fw * p.hand_scale
     hs = size * rng.uniform(0.95, 1.05)
     frames = []
     gen = _GENERATORS[label]
-    state = gen(sc, rng, left)
+    state = gen(sc, rng, left, **opts)
     for t in sc.ts:
         hands, covering = state(t, hs)
         frames.append(sc.frame(t, hands, covering))
@@ -227,13 +227,13 @@ def _travel(sc, t, t0, t1, rest, target, travel=0.6):
     return rest + (target - rest) * a, a
 
 
-def gen_picking(sc: Scene, rng, left):
+def gen_picking(sc: Scene, rng, left, region: int | None = None):
     regions = [((0.25, 0.42), (-0.15, 0.10)), ((-0.42, -0.25), (-0.15, 0.10)),  # cheeks
                ((-0.2, 0.2), (-0.62, -0.45)),  # forehead
                ((-0.18, 0.18), (0.42, 0.58)),  # chin
                ((-0.08, 0.08), (-0.15, 0.0)),  # nose
                ((0.28, 0.42), (0.15, 0.4)), ((-0.42, -0.28), (0.15, 0.4))]  # jaw
-    (ulo, uhi), (vlo, vhi) = regions[rng.integers(len(regions))]
+    (ulo, uhi), (vlo, vhi) = regions[rng.integers(len(regions)) if region is None else region]
     spot = np.array([rng.uniform(ulo, uhi), rng.uniform(vlo, vhi)])
     use_pinch = rng.random() < sc.p.pinch_pref
     freq, amp = rng.uniform(2.5, 6.5), rng.uniform(0.004, 0.02)
@@ -512,5 +512,6 @@ def demo_sequence(seed: int = 1) -> list[tuple[str, list[FrameData]]]:
     p = Participant.random("demo", rng)
     p.face_drop = 0.2
     rest = make_clip("resting_chin", p, np.random.default_rng(seed + 1), 30.0)
-    pick = make_clip("picking", p, np.random.default_rng(seed + 2), 12.0)
+    cheek = 1 if p.dominant_left else 0  # the cheek on the picking hand's side
+    pick = make_clip("picking", p, np.random.default_rng(seed + 2), 12.0, region=cheek)
     return [("resting_chin", rest), ("picking", pick)]
