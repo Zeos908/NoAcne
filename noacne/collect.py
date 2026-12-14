@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QListW
 
 from .config import Settings, project_root
 from .frames import frames_to_npz
-from .ui_common import STYLESHEET, WARM, make_icon
+from .ui_common import OK, STYLESHEET, WARM, apply_theme, make_icon
 
 LABELS = ["picking", "nail_biting", "hair", "resting_chin", "scratch", "glasses",
           "drinking", "eating", "other_near_face", "none"]
@@ -67,7 +67,7 @@ class Collector(QWidget):
         self.video = QLabel("Starting camera…")
         self.video.setAlignment(Qt.AlignCenter)
         self.video.setMinimumSize(640, 480)
-        self.video.setStyleSheet("background:#111;color:#bbb;border-radius:10px;")
+        self.video.setStyleSheet("background:#1c261b;color:#c9cdbd;border-radius:10px;")
         side = QFrame(objectName="card")
         side.setFixedWidth(380)
         sl = QVBoxLayout(side)
@@ -95,7 +95,7 @@ class Collector(QWidget):
         note = QLabel("Only landmark positions are saved, never video." if not save_video else
                       "⚠ --save-video is ON: video files are being saved too.")
         note.setWordWrap(True)
-        note.setStyleSheet("color:#3BA776;" if not save_video else f"color:{WARM};font-weight:600;")
+        note.setStyleSheet(f"color:{OK};" if not save_video else f"color:{WARM};font-weight:600;")
         sl.addWidget(note)
         lay = QHBoxLayout(self)
         lay.addWidget(self.video, 1)
@@ -229,6 +229,7 @@ def main(argv=None) -> None:
               "Only use this with explicit consent, and never commit or share these files.",
               file=sys.stderr)
     app = QApplication.instance() or QApplication(sys.argv)
+    apply_theme(app)
     w = Collector(a.out, a.participant, a.seconds, a.camera, a.save_video)
     w.show()
     sys.exit(app.exec())

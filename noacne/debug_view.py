@@ -20,7 +20,10 @@ from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QSizeP
                                QVBoxLayout, QWidget)
 
 from .config import BEHAVIOR_LABELS, Settings, Tuning
-from .ui_common import ACCENT, MUTED, STYLESHEET, WARM, make_icon
+from .ui_common import (FOREST, IVORY, MUTED, OLIVE, SAGE, STYLESHEET, TEXT, TRACK, apply_theme,
+                        make_icon)
+
+VIDEO_BG = "background: #1c261b; color: #c9cdbd; border-radius: 10px;"
 
 BAR_ORDER = [("benign", "Benign / resting"), ("picking", BEHAVIOR_LABELS["picking"]),
              ("nail_biting", BEHAVIOR_LABELS["nail_biting"]), ("hair", BEHAVIOR_LABELS["hair"]),
@@ -51,20 +54,20 @@ class ScoreBars(QWidget):
             hot = thr is not None and v >= thr
             f.setBold(hot)
             p.setFont(f)
-            p.setPen(QColor("#1F2937"))
+            p.setPen(QColor(TEXT))
             p.drawText(QRectF(0, y, w - 50, 20), Qt.AlignLeft | Qt.AlignVCenter, label)
             p.setPen(QColor(MUTED))
             p.drawText(QRectF(w - 50, y, 50, 20), Qt.AlignRight | Qt.AlignVCenter, f"{v:.2f}")
             track = QRectF(0, y + 22, w, 14)
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor("#EEF0F3"))
+            p.setBrush(QColor(TRACK))
             p.drawRoundedRect(track, 7, 7)
-            color = QColor("#9CC3A9") if key == "benign" else QColor(WARM if hot else ACCENT)
+            color = QColor(OLIVE) if key == "benign" else QColor(FOREST if hot else SAGE)
             p.setBrush(color)
             p.drawRoundedRect(QRectF(0, y + 22, max(0.0, min(1.0, v)) * w, 14), 7, 7)
             if thr is not None:
                 x = thr * w
-                p.setPen(QColor("#374151"))
+                p.setPen(QColor(TEXT))
                 p.drawLine(int(x), int(y + 19), int(x), int(y + 39))
         p.end()
 
@@ -82,7 +85,7 @@ class LiveView(QWidget):
         self.video.setAlignment(Qt.AlignCenter)
         self.video.setMinimumSize(640, 480)
         self.video.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.video.setStyleSheet("background: #111; color: #bbb; border-radius: 10px;")
+        self.video.setStyleSheet(VIDEO_BG)
 
         side = QFrame(objectName="card")
         side.setFixedWidth(340)
@@ -140,8 +143,8 @@ class LiveView(QWidget):
             return
         label = BEHAVIOR_LABELS.get(behavior, behavior)
         self.alert.setText(f"{'Nudge' if escalated else 'Alert'}: {label}")
-        self.alert.setStyleSheet("font-size: 14pt; font-weight: 600; border-radius: 8px;"
-                                 f"background: {WARM}; color: white;")
+        self.alert.setStyleSheet("font-size: 14pt; font-weight: 700; border-radius: 8px;"
+                                 f"background: {FOREST}; color: {IVORY};")
         self._alert_clear.start(4000)
 
     def closeEvent(self, e):
@@ -209,6 +212,7 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
 
     app = QApplication.instance() or QApplication(sys.argv)
+    apply_theme(app)
     settings = Settings.load()
     if a.camera is not None:
         settings.camera_index = a.camera

@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QColorDialog, QComboBox,
 from .config import (APP_VERSION, BEHAVIOR_LABELS, BFRB_BEHAVIORS, TLC_URL, Settings,
                      data_dir, sensitivity_to_threshold, threshold_to_sensitivity)
 from .platform_win import IS_WINDOWS
-from .ui_common import STYLESHEET, make_icon
+from .ui_common import STYLESHEET, apply_theme, heading_html, make_icon
 
 PRIVACY_TEXT = (
     "<b>Your camera never leaves your computer.</b><br>"
@@ -275,8 +275,7 @@ class SettingsDialog(QDialog):
         row = QHBoxLayout()
         open_btn = QPushButton("Open data folder")
         open_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(data_dir()))))
-        delete = QPushButton("Delete all my data…")
-        delete.setStyleSheet("color: #B42318;")
+        delete = QPushButton("Delete all my data…", objectName="danger")
         delete.clicked.connect(self._delete)
         row.addWidget(open_btn)
         row.addStretch()
@@ -357,7 +356,7 @@ class SettingsDialog(QDialog):
 class _Page(QWizardPage):
     def __init__(self, title: str, text: str = "", rich: bool = False):
         super().__init__()
-        self.setTitle(title)
+        self.setTitle(heading_html(title))
         self.lay = QVBoxLayout(self)
         if text:
             self.lay.addWidget(_wrap(text, rich))
@@ -378,7 +377,7 @@ class CameraCheckPage(_Page):
         self.video = QLabel("Camera preview")
         self.video.setAlignment(Qt.AlignCenter)
         self.video.setFixedSize(400, 300)
-        self.video.setStyleSheet("background: #111; color: #aaa; border-radius: 8px;")
+        self.video.setStyleSheet("background: #1c261b; color: #c9cdbd; border-radius: 8px;")
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.result = QLabel("")
@@ -464,6 +463,7 @@ class Onboarding(QWizard):
         self.setWindowIcon(make_icon())
         self.setStyleSheet(STYLESHEET)
         self.setWizardStyle(QWizard.ModernStyle)
+        self.setTitleFormat(Qt.RichText)
         self.resize(640, 620)
         self.s = copy.deepcopy(settings)
         self.addPage(_Page(
@@ -513,6 +513,7 @@ class Onboarding(QWizard):
 if __name__ == "__main__":  # manual preview
     from PySide6.QtWidgets import QApplication
     app = QApplication(sys.argv)
+    apply_theme(app)
     d = SettingsDialog(Settings.load())
     d.show()
     sys.exit(app.exec())

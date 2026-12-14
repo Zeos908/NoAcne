@@ -92,7 +92,7 @@ class Settings:
     alert_notification: bool = False
     alert_competing: bool = False
     feedback_card: bool = True
-    glow_color: str = "#7FB7FF"
+    glow_color: str = "#a4ac86"  # Forest Canopy olive
     focus_enabled: bool = False
     focus_days: list = field(default_factory=lambda: [0, 1, 2, 3, 4])  # Mon=0
     focus_start: str = "09:00"
@@ -137,6 +137,8 @@ class Settings:
                     cur.update(v)  # keep defaults for keys added later
                 else:
                     setattr(s, k, v)
+        if str(s.glow_color).lower() == "#7fb7ff":  # old default (before the Forest Canopy theme)
+            s.glow_color = cls.glow_color
         return s
 
     def save(self) -> None:

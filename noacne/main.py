@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 from .alerts import AlertManager
 from .config import (APP_NAME, BFRB_BEHAVIORS, TLC_URL, Settings, Tuning, config_dir,
                      data_dir)
-from .ui_common import STATE_COLORS, STYLESHEET, make_icon
+from .ui_common import STATE_COLORS, apply_theme, make_icon
 
 log = logging.getLogger("noacne")
 
@@ -465,7 +465,7 @@ def main(argv=None) -> None:
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setQuitOnLastWindowClosed(False)
-    app.setStyleSheet(STYLESHEET)
+    apply_theme(app)
     app.setWindowIcon(make_icon())
 
     lock = QLockFile(str(config_dir() / "noacne.lock"))

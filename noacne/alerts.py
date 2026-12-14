@@ -7,6 +7,7 @@ from PySide6.QtGui import QColor, QGuiApplication, QLinearGradient, QPainter
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from .config import ASSETS_DIR, Settings
+from .ui_common import CARD_STYLESHEET, OLIVE
 
 MESSAGES = {
     "picking": ("Hands check 👋", "Your hands found your face. Maybe give them something else to do?"),
@@ -31,7 +32,7 @@ class GlowOverlay(QWidget):
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.color = QColor("#7FB7FF")
+        self.color = QColor(OLIVE)
         self.level = 0.0
         self.strength = 1.0
         self.anim = QVariantAnimation(self)
@@ -99,13 +100,7 @@ class _FloatingCard(QWidget):
         outer.setContentsMargins(8, 8, 8, 8)
         self.frame = QFrame()
         self.frame.setObjectName("floatCard")
-        self.frame.setStyleSheet(
-            "#floatCard { background: white; border: 1px solid #E5E7EB; border-radius: 12px; }"
-            "QLabel { color: #1F2937; } QLabel#t { font-size: 12pt; font-weight: 600; }"
-            "QLabel#b { color: #4B5563; }"
-            "QPushButton { padding: 5px 12px; border-radius: 6px; border: 1px solid #D1D5DB; background: white; }"
-            "QPushButton:hover { background: #E8F0FE; }"
-            "QPushButton#primary { background: #5B8DEF; color: white; border: none; }")
+        self.frame.setStyleSheet(CARD_STYLESHEET)
         outer.addWidget(self.frame)
         self.body = QVBoxLayout(self.frame)
         self.body.setContentsMargins(16, 14, 16, 12)
@@ -166,9 +161,8 @@ class CompetingResponseCard(_FloatingCard):
                    "until the timer ends.", objectName="b")
         b.setWordWrap(True)
         b.setFixedWidth(300)
-        self.count = QLabel()
+        self.count = QLabel(objectName="count")
         self.count.setAlignment(Qt.AlignCenter)
-        self.count.setStyleSheet("font-size: 26pt; font-weight: 600; color: #5B8DEF;")
         done = QPushButton("Done", objectName="primary")
         done.clicked.connect(self.hide)
         for w in (t, b, self.count, done):

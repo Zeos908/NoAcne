@@ -7,7 +7,6 @@ from datetime import datetime
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QFrame, QGridLayout,
                                QHBoxLayout, QLabel, QMessageBox, QPushButton, QScrollArea,
                                QVBoxLayout, QWidget)
@@ -15,9 +14,9 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QFrame, 
 from . import stats
 from .config import BEHAVIOR_LABELS, Settings
 from .storage import Storage, sample_db_path
-from .ui_common import ACCENT, MUTED, STYLESHEET, make_icon
+from .ui_common import CARD, FOREST, IVORY, MUTED, SAGE, STYLESHEET, TEXT, apply_theme, make_icon
 
-pg.setConfigOptions(antialias=True, background="w", foreground="#374151")
+pg.setConfigOptions(antialias=True, background=CARD, foreground=TEXT)
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
@@ -25,8 +24,7 @@ def _card(title: str, sub: str = "") -> tuple[QFrame, QVBoxLayout]:
     f = QFrame(objectName="card")
     lay = QVBoxLayout(f)
     lay.setContentsMargins(14, 12, 14, 12)
-    t = QLabel(title)
-    t.setStyleSheet("font-weight: 600; font-size: 11pt;")
+    t = QLabel(title, objectName="cardTitle")
     lay.addWidget(t)
     if sub:
         s = QLabel(sub, objectName="subtitle")
@@ -62,7 +60,7 @@ def _hbar(items: list[tuple[str, int]], height: int = 180) -> pg.PlotWidget:
     labels = [k for k, _ in items][::-1]
     vals = [v for _, v in items][::-1]
     y = np.arange(len(vals))
-    pw.addItem(pg.BarGraphItem(x0=0, y=y, height=0.6, width=vals, brush=pg.mkBrush(ACCENT), pen=None))
+    pw.addItem(pg.BarGraphItem(x0=0, y=y, height=0.6, width=vals, brush=pg.mkBrush(SAGE), pen=None))
     ax = pw.getAxis("left")
     ax.setTicks([[(i, s) for i, s in enumerate(labels)]])
     ax.setWidth(150)
@@ -145,7 +143,7 @@ class Dashboard(QWidget):
         cmp = stats.week_comparison(eps, now)
         msg = QLabel(cmp or "No moments logged yet. NoAcne is watching out for you in the background.")
         msg.setWordWrap(True)
-        msg.setStyleSheet("color: #3BA776; font-size: 11pt;")
+        msg.setObjectName("encourage")
         lay.addWidget(msg)
         self.grid.addWidget(card, 0, 0, 1, 2)
 
@@ -169,7 +167,7 @@ class Dashboard(QWidget):
         pw.setMouseEnabled(False, False)
         pw.hideButtons()
         x = np.arange(len(counts))
-        pw.addItem(pg.BarGraphItem(x=x, height=counts, width=0.7, brush=pg.mkBrush(ACCENT), pen=None))
+        pw.addItem(pg.BarGraphItem(x=x, height=counts, width=0.7, brush=pg.mkBrush(FOREST), pen=None))
         step = 1 if self.days <= 7 else 5
         fmt = "%a" if self.days <= 7 else "%d %b"
         pw.getAxis("bottom").setTicks([[(i, d.strftime(fmt)) for i, d in enumerate(dates) if i % step == 0
@@ -187,7 +185,7 @@ class Dashboard(QWidget):
         pw.setMouseEnabled(False, False)
         pw.hideButtons()
         img = pg.ImageItem(m.T.astype(float))  # x = hour, y = weekday
-        cmap = pg.ColorMap([0, 1], [(245, 247, 250), (60, 110, 220)])
+        cmap = pg.ColorMap([0, 0.5, 1], [pg.mkColor(IVORY), pg.mkColor(SAGE), pg.mkColor(FOREST)])
         img.setLookupTable(cmap.getLookupTable(nPts=256))
         img.setLevels([0, max(1, m.max())])
         pw.addItem(img)
@@ -226,6 +224,7 @@ class Dashboard(QWidget):
 
 def main() -> None:
     app = QApplication.instance() or QApplication(sys.argv)
+    apply_theme(app)
     d = Dashboard(Settings.load(), Storage())
     d.show()
     sys.exit(app.exec())

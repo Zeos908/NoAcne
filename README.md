@@ -148,7 +148,7 @@ MediaPipe's palm detector costs the most when no hand is visible (~24 ms per fra
 6. Backup if the camera fails: Tray → More → **Demo without camera (synthetic replay)** plays the same sequence from synthetic landmarks.
 7. Show the dashboard and the CSV export, then the Privacy tab.
 
-**Check the competition rules** for demo video length, submission format, and any limits on third-party libraries or pretrained models. NoAcne uses Google's pretrained MediaPipe hand and face landmark models (Apache 2.0) and open-source Python libraries (PySide6 is LGPL; scikit-learn, OpenCV and pyqtgraph use BSD/MIT/Apache-style licenses).
+**Check the competition rules** for demo video length, submission format, and any limits on third-party libraries or pretrained models. NoAcne uses Google's pretrained MediaPipe hand and face landmark models (Apache 2.0) and open-source Python libraries (PySide6 is LGPL; scikit-learn, OpenCV and pyqtgraph use BSD/MIT/Apache-style licenses). The bundled GNU FreeFont files (FreeSerif, FreeSans) are GPL with the font exception, which allows embedding them in any app; the license is in `noacne/assets/fonts/`.
 
 ## Manual test checklist
 
@@ -180,6 +180,10 @@ Run these with `python -m noacne.debug_view` and in the tray app:
 - The overlay glow covers the primary screen only.
 - Not a medical device. It supports awareness and doesn't replace professional help: https://www.bfrb.org
 
+## Look and feel
+
+The UI uses the **Forest Canopy** theme: forest green `#2d4a2b`, sage `#7d8471`, olive `#a4ac86` and ivory `#faf9f6`, with FreeSerif Bold headings and FreeSans body text (bundled, so it looks the same on every PC). For readability, small grey text uses a deeper sage (`#646b5a`), olive is used only for fills, and the tray icon uses a lighter green with an ivory ring so it shows on dark taskbars. All colors live in `noacne/ui_common.py`.
+
 ## Project layout
 
 ```
@@ -202,6 +206,8 @@ noacne/
   replay.py        run clips through the detector without a camera
   synth.py         synthetic landmark clips (bootstrap/tests/offline demo)
   platform_win.py  active app name (opt-in), start with Windows
+  ui_common.py     Forest Canopy theme (colors, fonts, stylesheet) and tray icon
+  assets/          fonts, icon, chime, checkbox images, face template
 scripts/           get_models, seed_demo_data, benchmark, make_chime
 tests/             pytest: geometry, features, alert timing, storage/stats, replay
 noacne.spec, build_windows.bat   PyInstaller one-folder build
