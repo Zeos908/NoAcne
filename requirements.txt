@@ -1,4 +1,4 @@
-# 64-bit Python 3.14 recommended (tested on 3.12, 3.13, 3.14). mediapipe 1.x ships Windows wheels for any Python 3.
+# 64-bit Python 3.14 or 3.15 (tested on 3.12-3.15). mediapipe 1.x ships Windows wheels for any Python 3.
 mediapipe>=0.10.30
 # OpenCV comes with mediapipe (opencv-contrib-python). Do not add opencv-python too:
 # two cv2 packages in one environment conflict.
