@@ -49,9 +49,16 @@ def clip_windows(frames, label: str):
     return X, y
 
 
+def _say(msg: str, progress: bool) -> None:
+    if progress:
+        print(msg, flush=True)
+
+
 def load_dataset(data_dir: Path | None, synthetic: bool, synth_participants: int = 8,
-                 synth_clips: int = 12, seed: int = 0):
+                 synth_clips: int = 12, seed: int = 0, progress: bool = False):
+    from .synth import LABELS
     X, y, groups, clips = [], [], [], []
+    n_synth = synth_participants * synth_clips * len(LABELS) if synthetic else 0
 
     def add(pid, label, frames):
         if label not in LABEL_TO_CLASS:
@@ -61,16 +68,25 @@ def load_dataset(data_dir: Path | None, synthetic: bool, synth_participants: int
         y.extend(ys)
         groups.extend([pid] * len(xs))
         clips.append((pid, label, frames))
+        if progress and len(clips) % 50 == 0:
+            total = f"/{n_real + n_synth}" if n_real + n_synth else ""
+            print(f"  featurized {len(clips)}{total} clips", flush=True)
 
+    real_paths = []
     if data_dir and data_dir.exists():
         from .replay import find_clips
-        for pid, label, path in find_clips(data_dir):
-            if "test" in path.relative_to(data_dir).parts[:-3]:
-                continue  # data/test/ is the held-out set for tests/test_replay.py
-            frames, _ = frames_from_npz(path)
-            add(pid, label, frames)
+        real_paths = [(pid, label, path) for pid, label, path in find_clips(data_dir)
+                      # data/test/ is the held-out set for tests/test_replay.py
+                      if "test" not in path.relative_to(data_dir).parts[:-3]]
+    n_real = len(real_paths)
+    if n_real:
+        _say(f"Loading {n_real} recorded clips from {data_dir} ...", progress)
+    for pid, label, path in real_paths:
+        frames, _ = frames_from_npz(path)
+        add(pid, label, frames)
     if synthetic:
         from .synth import make_dataset
+        _say(f"Generating and featurizing {n_synth} synthetic clips (1-3 minutes) ...", progress)
         for pid, label, frames in make_dataset(synth_participants, synth_clips, seed):
             add(pid, label, frames)
     return np.array(X), np.array(y), np.array(groups), clips
@@ -114,7 +130,8 @@ def report(y_true, y_pred, title: str) -> tuple[str, dict]:
     return "\n".join(lines), metrics
 
 
-def cross_validate(X, y, groups, kind: str, threshold: float, weights=None, n_splits=5):
+def cross_validate(X, y, groups, kind: str, threshold: float, weights=None, n_splits=5,
+                   progress: bool = False):
     from sklearn.model_selection import GroupKFold
     n_groups = len(set(groups))
     k = min(n_splits, n_groups)
@@ -123,7 +140,8 @@ def cross_validate(X, y, groups, kind: str, threshold: float, weights=None, n_sp
     gkf = GroupKFold(n_splits=k)
     y_pred = np.empty(len(y), dtype=object)
     folds = []
-    for tr, te in gkf.split(X, y, groups):
+    for i, (tr, te) in enumerate(gkf.split(X, y, groups), 1):
+        _say(f"  fold {i}/{k} ...", progress)
         m = make_model(kind)
         m.fit(X[tr], y[tr], sample_weight=None if weights is None else weights[tr])
         y_pred[te] = decide(m.predict_proba(X[te]), list(m.classes_), threshold)
@@ -219,6 +237,8 @@ def main(argv=None) -> None:
     ap.add_argument("--synthetic-only", action="store_true", help="ignore data/, synthetic only")
     ap.add_argument("--synth-participants", type=int, default=8)
     ap.add_argument("--synth-clips", type=int, default=12)
+    ap.add_argument("--fast", action="store_true",
+                    help="skip the evaluation: just train and save the model (much quicker)")
     ap.add_argument("--threshold", type=float, default=0.7)
     ap.add_argument("--personal", action="store_true", help="include your feedback samples (x5)")
     ap.add_argument("--clip-eval", action="store_true", help="replay held-out clips per fold")
@@ -229,7 +249,8 @@ def main(argv=None) -> None:
     t0 = time.time()
     data_dir = None if a.synthetic_only else a.data
     use_synth = a.synthetic or a.synthetic_only
-    X, y, groups, clips = load_dataset(data_dir, use_synth, a.synth_participants, a.synth_clips)
+    X, y, groups, clips = load_dataset(data_dir, use_synth, a.synth_participants, a.synth_clips,
+                                       progress=True)
     if len(y) == 0:
         raise SystemExit(f"No clips found in {a.data}. Record some with `python -m noacne.collect`, "
                          "or run with --synthetic-only to bootstrap.")
@@ -258,12 +279,17 @@ def main(argv=None) -> None:
         sections += ["> **These numbers come from synthetic landmark data.** They show the pipeline "
                      "works end to end, not how well it works on real people. Replace them with "
                      "results from real clips before citing them.", ""]
-    for kind, name in (("rf", "RandomForest baseline"), ("hgb", "HistGradientBoosting (shipped)")):
-        y_pred, folds = cross_validate(X, y, groups, kind, a.threshold, weights)
+    runs = [] if a.fast else [("rf", "RandomForest baseline"), ("hgb", "HistGradientBoosting (shipped)")]
+    if a.fast:
+        print("--fast: skipping the cross-validated evaluation.")
+    for kind, name in runs:
+        print(f"Evaluating {name} (grouped 5-fold cross-validation) ...", flush=True)
+        y_pred, folds = cross_validate(X, y, groups, kind, a.threshold, weights, progress=True)
         text, _ = report(y, y_pred, name)
         sections += [text, ""]
         print(text, "\n")
         if kind == "hgb" and a.clip_eval:
+            print("Replaying held-out clips ...", flush=True)
             ce = clip_eval(clips, folds, a.threshold)
             sections += [ce, ""]
             print(ce, "\n")
@@ -273,9 +299,10 @@ def main(argv=None) -> None:
                         real=np.array(bool(real)))
     meta = {"trained_at": time.time(), "source": source, "n_windows": int(len(y)),
             "participants": len(set(groups)), "threshold": a.threshold}
+    print("Training the final model on all data ...", flush=True)
     fit_and_save(X, y, weights, a.out, "hgb", meta)
     print(f"saved {a.out}  ({time.time() - t0:.0f}s total)")
-    if a.report:
+    if a.report and not a.fast:
         a.report.parent.mkdir(parents=True, exist_ok=True)
         a.report.write_text("\n".join(sections), encoding="utf-8")
         print(f"wrote {a.report}")

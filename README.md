@@ -36,7 +36,7 @@ python scripts/get_models.py
 ```
 
 ```bash
-python -m noacne.train --synthetic-only
+python -m noacne.train --synthetic-only --fast
 ```
 
 ```bash
