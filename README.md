@@ -28,7 +28,7 @@ py -3.14 -m venv .venv
 ```
 
 ```bash
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 ```
 
 ```bash
