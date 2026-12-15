@@ -162,9 +162,7 @@ class SettingsDialog(QDialog):
         cam = QGroupBox("Camera")
         cl = QHBoxLayout(cam)
         self.camera = QComboBox()
-        for i in range(5):
-            self.camera.addItem(f"Camera {i}" + (" (default)" if i == 0 else ""), i)
-        self.camera.setCurrentIndex(max(0, min(4, self.s.camera_index)))
+        fill_camera_combo(self.camera, self.s.camera_index)
         detect = QPushButton("Find cameras")
         detect.clicked.connect(self._detect_cameras)
         cl.addWidget(self.camera, 1)
@@ -298,6 +296,13 @@ class SettingsDialog(QDialog):
 
     # -------------------------------------------------------------- actions
     def _detect_cameras(self) -> None:
+        # Windows: refresh the list of camera names (picks up newly plugged-in ones).
+        names = fill_camera_combo(self.camera, int(self.camera.currentData()))
+        if names:
+            QMessageBox.information(self, "Cameras", "Cameras on this PC:\n\n" + "\n".join(
+                f"• {n}" for n in names) + "\n\nPick one from the list, then press Save.")
+            return
+        # No names available: test which camera numbers actually open.
         from .camera import list_cameras
         self.setCursor(Qt.WaitCursor)
         try:
@@ -362,11 +367,34 @@ class _Page(QWizardPage):
             self.lay.addWidget(_wrap(text, rich))
 
 
+def fill_camera_combo(combo: QComboBox, selected: int) -> list[str]:
+    """Fill a camera dropdown with camera names (Windows), or "Camera 0..4"
+    when names aren't available. Item data is the camera index. Returns the
+    names shown ([] when falling back to numbers)."""
+    from .platform_win import camera_labels, camera_names
+    names = camera_labels(camera_names())
+    combo.blockSignals(True)
+    combo.clear()
+    if names:
+        for i, label in enumerate(names):
+            combo.addItem(label, i)
+    else:
+        for i in range(5):
+            combo.addItem(f"Camera {i}" + (" (default)" if i == 0 else ""), i)
+    idx = combo.findData(selected)
+    if idx < 0:  # the saved camera is unplugged right now: keep it selectable
+        combo.addItem(f"Camera {selected} (not connected)", selected)
+        idx = combo.count() - 1
+    combo.setCurrentIndex(idx)
+    combo.blockSignals(False)
+    return names
+
+
 class CameraCheckPage(_Page):
     """10-second check that the camera can see the face and hands."""
     DURATION = 10.0
 
-    def __init__(self, worker_getter):
+    def __init__(self, worker_getter, settings: Settings | None = None):
         super().__init__("Let's check the camera",
                          "Sit as you normally would, then raise a hand near your face for a few "
                          "seconds. This takes about 10 seconds.<br><br>"
@@ -374,6 +402,18 @@ class CameraCheckPage(_Page):
                             "&gt; Camera and turn on <b>Let desktop apps access your camera</b>."
                             if IS_WINDOWS else ""), rich=True)
         self.worker_getter = worker_getter
+        self.s = settings
+        # Camera picker, shown only when the PC has more than one camera.
+        self.camera = QComboBox()
+        names = fill_camera_combo(self.camera, settings.camera_index if settings else 0)
+        self.camera.currentIndexChanged.connect(self._camera_changed)
+        cam_row = QWidget()
+        rl = QHBoxLayout(cam_row)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.addWidget(QLabel("Camera:"))
+        rl.addWidget(self.camera, 1)
+        self.lay.addWidget(cam_row)
+        cam_row.setVisible(settings is not None and len(names) > 1)
         self.video = QLabel("Camera preview")
         self.video.setAlignment(Qt.AlignCenter)
         self.video.setFixedSize(400, 300)
@@ -401,12 +441,31 @@ class CameraCheckPage(_Page):
             return
         self.n = self.face = self.hand = 0
         self.t = 0.0
+        self._use_camera(self.worker)
         self.worker.add_preview_client()
         self.worker.preview.connect(self._on_preview)
         self.worker.state_changed.connect(self._on_state)
         self.start_btn.setEnabled(False)
         self.result.setText("Watching…")
         self.timer.start()
+
+    def _use_camera(self, worker) -> None:
+        """Point the running worker at the camera chosen on this page."""
+        if self.s is None or worker is None or worker.settings.camera_index == self.s.camera_index:
+            return
+        ws = copy.deepcopy(worker.settings)
+        ws.camera_index = self.s.camera_index
+        worker.update_settings(ws)
+
+    def _camera_changed(self) -> None:
+        if self.s is None or self.camera.currentData() is None:
+            return
+        self.s.camera_index = int(self.camera.currentData())
+        if self.worker is not None:  # check running: switch now and start counting again
+            self._use_camera(self.worker)
+            self.n = self.face = self.hand = 0
+            self.t = 0.0
+            self.result.setText("Switching camera…")
 
     def _on_state(self, state, detail) -> None:
         if state in ("no_camera", "error"):
@@ -480,7 +539,7 @@ class Onboarding(QWizard):
         goal.lay.addWidget(self.goal)
         goal.lay.addStretch()
         self.addPage(goal)
-        self.cam = CameraCheckPage(worker_getter)
+        self.cam = CameraCheckPage(worker_getter, self.s)
         self.addPage(self.cam)
         alerts = _Page("How should NoAcne nudge you?")
         self.alerts = AlertChoices(self.s)

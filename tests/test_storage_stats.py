@@ -112,3 +112,11 @@ def test_npz_roundtrip_has_no_pixels(tmp_path):
     assert back[0].hands[0].handedness == "Right" and len(back[1].hands) == 0
     keys = set(np.load(p).files)
     assert keys == {"ts", "size", "face", "face_ok", "face_stale", "hands", "hand_ok", "handed", "meta"}
+
+
+def test_camera_labels_and_fallback():
+    from noacne.platform_win import IS_WINDOWS, camera_labels, camera_names
+    assert camera_labels(["Integrated Webcam", "", "USB Camera", "USB Camera"]) == [
+        "Integrated Webcam", "Camera 1", "USB Camera", "USB Camera (2)"]
+    if not IS_WINDOWS:
+        assert camera_names() == []

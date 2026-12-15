@@ -86,6 +86,8 @@ QCheckBox::indicator {{ border-radius: 3px; }}
 QListWidget {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 8px; }}
 QListWidget::item:selected {{ background: {ACCENT_SOFT}; color: {FOREST}; }}
 QComboBox, QTimeEdit {{ padding: 4px 8px; border: 1px solid {SAGE}; border-radius: 6px; background: {CARD}; }}
+QComboBox QAbstractItemView {{ background: {CARD}; border: 1px solid {BORDER}; outline: none;
+                              selection-background-color: {ACCENT_SOFT}; selection-color: {FOREST}; }}
 QMenu {{ background: {CARD}; border: 1px solid {BORDER}; }}
 QMenu::item {{ padding: 6px 22px; }}
 QMenu::item:selected {{ background: {ACCENT_SOFT}; color: {FOREST}; }}

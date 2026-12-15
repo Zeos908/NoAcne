@@ -47,6 +47,8 @@ The first launch opens onboarding: what NoAcne does, the privacy promise, what y
 
 **If the camera doesn't open:** go to Windows Settings → Privacy & security → Camera and turn on both *Camera access* and *Let desktop apps access your camera*. Also close Teams, Zoom, or the Camera app. NoAcne tries the DirectShow backend first and falls back to the default backend.
 
+**Choosing a camera:** Settings → Detection → *Camera* lists your cameras by name (e.g. *Integrated Webcam*, *Logitech C920*); the camera check in onboarding has the same picker when there's more than one. Press **Find cameras** after plugging one in. Command-line tools that take `--camera N` use the position in that list, counting from 0.
+
 ### Other entry points
 
 | Command | What it does |
@@ -205,7 +207,7 @@ noacne/
   train.py         training, grouped CV, held-out clip replay, background retrain
   replay.py        run clips through the detector without a camera
   synth.py         synthetic landmark clips (bootstrap/tests/offline demo)
-  platform_win.py  active app name (opt-in), start with Windows
+  platform_win.py  active app name (opt-in), start with Windows, camera names
   ui_common.py     Forest Canopy theme (colors, fonts, stylesheet) and tray icon
   assets/          fonts, icon, chime, checkbox images, face template
 scripts/           get_models, seed_demo_data, benchmark, make_chime
