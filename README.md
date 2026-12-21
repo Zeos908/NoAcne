@@ -81,13 +81,19 @@ camera (5 fps idle / 15 fps when a hand is near the face)
   → occlusion fallback: keep the last face for ≤ 2 s if a hand covers it
   → per-frame geometry in a face-local frame (nose origin, eye-line rotation, face-width scale)
   → 2 s sliding windows every 0.5 s → 36 features
-  → classifier (or heuristic rules if no model) → class probabilities
+  → picking: classifier (or heuristic rules if no model)
+  → nail biting / hair pulling: contact rules (lips / hair contact, timed)
   → alert state machine (3 windows ≥ threshold, cooldown, one escalation, episode logging)
 ```
 
 - **Face frame** (`noacne/geometry.py`): Landmark indices were checked against a real FaceLandmarker detection: 1 nose tip, 10 forehead top, 152 chin, 13/14 inner lips, 33/263 outer eye corners, 234/454 face edges. Regions (forehead, eyebrows, left/right cheek, nose, mouth, chin, jaw, hairline/scalp) are defined geometrically in face-local units, so they stay put when you tilt your head or lean in. A scalp ellipse above the mesh lets fingers in your hair count as "near".
 - **Features** (`noacne/features.py`): `near_frac`, distances, `dwell_s`, pinch (thumb tip to index/middle tip ÷ hand size), hand openness, `jitter` (fingertip speed while near), `jitter_hf` (2–7.5 Hz motion energy), region histogram, `region_repeat`, `spot_spread`, `mouth_frac`, `hairline_frac`, fingertips touching, hand scale (a weak depth cue), wrist position, and the glasses zone. Live inference and training use exactly the same code.
-- **Scoring** (`noacne/detector.py`): A HistGradientBoosting classifier (`models/behavior_clf.joblib`) outputs `benign / picking / nail_biting / hair`. If no model file exists, the heuristic rules from the spec are used instead.
+- **Picking** (`noacne/detector.py`): A HistGradientBoosting classifier (`models/behavior_clf.joblib`) decides skin picking. If no model file exists, the heuristic rules from the spec are used instead.
+- **Nail biting and hair pulling** use direct contact rules instead of the classifier:
+  - *Nail biting:* any fingertip on or within 0.06 face widths of the lips, or any knuckle (finger and thumb joints) within 0.08 face widths of the upper lip.
+  - *Hair pulling/twirling:* any of the 21 hand points in the hair area (top of the head above the forehead, or the sides of the head above the ears), up to 0.1 face widths outside the head outline.
+  - Contact must last about 1.5 s (nail) or 2 s (hair) to cross the threshold, and an alert needs 3 windows above it, so about 2.5–3 s in all. The Sensitivity slider changes how long it waits, and each *False alarm* makes it wait a little longer. Thresholds live in `Tuning` in `noacne/config.py`.
+  - Expect false alarms when your hand sits on your mouth for a while (chin on hand with fingers over the lips, eating with your fingers) or your head leans into your hand with fingers in your hair. NoAcne only sees 2D positions, so a hand *in front of* the mouth looks the same as one *on* it.
 - **Alerts:** An alert fires after 3 consecutive windows at or above the threshold (~1.5 s). Then come a 30 s cooldown (10 s for face touching), one gentle escalation if the behavior is still going 10 s later, and an episode log entry.
 - **Face-touch mode:** Any fingertip contact for ≥ 1 s triggers an alert, except for adjusting glasses (nose bridge/temple, < 1.5 s) and drinking (closed grip at the lower face, < 3 s). These are logged as `face_touch`. In "Both" mode, if a touch turns out to be picking, you get one more specific alert.
 - **Personalization:** Each *False alarm* raises that behavior's threshold by 0.02, up to 0.9. After 3 days without a false alarm, the threshold drifts back down by 0.01/day. Once you've given ≥ 20 feedback samples, NoAcne retrains in a background thread on the base data plus your samples (weighted ×5) and saves a personal model in your data folder. *Delete all my data* removes that model too.

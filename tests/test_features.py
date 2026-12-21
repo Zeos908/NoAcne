@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from noacne.features import FEATURE_NAMES, WindowFeaturizer, compute_window
+from noacne.features import FEATURE_NAMES, RULE_FEATURES, WindowFeaturizer, compute_window
 from noacne.frames import FrameData
 from noacne.geometry import frame_stats
 from noacne.pipeline import FaceHold, Pipeline, windows_from_frames
@@ -17,7 +17,7 @@ def test_feature_vector_complete_and_finite():
     ws = windows_from_frames(seq(lambda t: (0.3, -0.05)))
     assert ws, "expected windows"
     for w in ws:
-        assert set(w.features) == set(FEATURE_NAMES)
+        assert set(w.features) == set(FEATURE_NAMES) | set(RULE_FEATURES)
         assert np.all(np.isfinite(w.vector))
 
 
@@ -95,3 +95,10 @@ def test_face_hold_not_used_when_hand_was_far():
 def test_empty_window_is_benign_shaped():
     w = compute_window([], 0.0)
     assert w.features["near_frac"] == 0 and w.main_region is None
+
+
+def test_hair_dwell_builds_up_while_hand_in_hair():
+    ws = windows_from_frames(seq(lambda t: (0.1, -1.0), seconds=5.0))
+    assert ws[-1].features["hair_frac"] == 1.0
+    assert ws[-1].features["hair_dwell_s"] > 4.0
+    assert ws[-1].features["lip_dwell_s"] == 0.0

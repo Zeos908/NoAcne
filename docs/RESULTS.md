@@ -54,3 +54,22 @@ Confusion matrix (rows = true, columns = predicted):
 | picking | 96 | 94 (98%) | yes |
 | resting_chin | 96 | 0 (0%) | no |
 | scratch | 96 | 0 (0%) | no |
+
+## Nail biting and hair pulling: contact rules (synthetic replay)
+
+Since the contact-rules change, nail biting and hair pulling no longer come from the classifier. The classifier's `nail_biting` and `hair` rows above are kept for reference only. Alerts now come from direct rules: a fingertip on the lips or a knuckle at the upper lip (nail), or any hand point in the hair (hair), held for about 1.5 s or 2 s (see README → How detection works).
+
+Full-pipeline replay, picking/biting/pulling mode, 20 synthetic participants × 1 clip per label (12 s each), default sensitivity:
+
+| clip label | alerts (which behavior) | should alert? |
+|---|---|---|
+| picking | picking 18/20, nail 1/20 | yes |
+| nail_biting | nail 17/20 | yes |
+| hair | hair 19/20, nail 1/20 | yes |
+| resting_chin | nail 11/20 | no |
+| scratch | nail 4/20 | no |
+| drinking | nail 7/20 | no |
+| other_near_face | hair 4/20, nail 5/20 | no |
+| glasses, eating, none | none | no |
+
+The rules are more sensitive than the classifier was, and in these crude synthetic poses a resting hand often puts the thumb or knuckles on the lips. Real-world false-alarm rates need real testing. The Sensitivity slider and *False alarm* feedback lengthen the required contact time.

@@ -33,6 +33,16 @@ EDGE_A, EDGE_B = 234, 454
 NOSE_BRIDGE = 168
 
 FINGERTIPS = (4, 8, 12, 16, 20)
+# Finger joints ("knuckles"): thumb MCP/IP and each finger's MCP, PIP and DIP.
+KNUCKLES = (2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 19)
+
+# MediaPipe face mesh lip contours (checked against the template: upper lip
+# v ~0.12-0.17, lower lip v ~0.19-0.33).
+LIPS_UPPER_OUTER = (61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291)
+LIPS_LOWER_OUTER = (146, 91, 181, 84, 17, 314, 405, 321, 375)
+LIPS_UPPER_INNER = (78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308)
+LIPS_OUTLINE = LIPS_UPPER_OUTER + tuple(reversed(LIPS_LOWER_OUTER))  # both lips
+UPPER_LIP = LIPS_UPPER_OUTER + tuple(reversed(LIPS_UPPER_INNER))  # upper lip only
 WRIST, MIDDLE_MCP = 0, 9
 THUMB_TIP, INDEX_TIP, MIDDLE_TIP = 4, 8, 12
 
@@ -139,6 +149,9 @@ class FrameStats:
     hand_scale: float = np.nan  # hand size / face width (weak depth cue)
     wrist_uv: tuple[float, float] | None = None
     near: bool = False
+    # Direct contact rules (any hand):
+    lip_contact: bool = False  # a fingertip on the lips, or a knuckle at the upper lip
+    hair_contact: bool = False  # any part of a hand in the hair
 
 
 def hand_metrics(hand_px: np.ndarray) -> tuple[float, float, float]:
@@ -154,7 +167,36 @@ def hand_metrics(hand_px: np.ndarray) -> tuple[float, float, float]:
     return size, float(pinch), openness
 
 
-def frame_stats(frame: FrameData, near_thr: float = 0.15) -> FrameStats:
+def _poly_dist(poly: np.ndarray, pt, scale: float) -> float:
+    """Distance from a point to a polygon, / scale (0 inside)."""
+    sd = cv2.pointPolygonTest(poly, (float(pt[0]), float(pt[1])), True)
+    return max(0.0, -sd) / scale
+
+
+def lip_contact(ff: FaceFrame, hpx: np.ndarray, tip_thr: float = 0.06,
+                knuckle_thr: float = 0.08) -> bool:
+    """Nail-biting cue: a fingertip on (or within tip_thr of) the lips, or a
+    knuckle within knuckle_thr of the upper lip. Thresholds in face widths."""
+    lips = ff.mesh_px[list(LIPS_OUTLINE)].astype(np.float32).reshape(-1, 1, 2)
+    if any(_poly_dist(lips, hpx[i], ff.face_width) <= tip_thr for i in FINGERTIPS):
+        return True
+    upper = ff.mesh_px[list(UPPER_LIP)].astype(np.float32).reshape(-1, 1, 2)
+    return any(_poly_dist(upper, hpx[i], ff.face_width) <= knuckle_thr for i in KNUCKLES)
+
+
+def hair_contact(ff: FaceFrame, hpx: np.ndarray, margin: float = 0.10) -> bool:
+    """Hair-pulling cue: any of the 21 hand points in the hair area (scalp,
+    hairline, and the sides of the head above the ears), or just outside the
+    head outline there (hair sticks out past the estimated outline)."""
+    uv = ff.to_local(hpx)
+    for p, (u, v) in zip(hpx, uv):
+        if region_of(u, v) == "hairline_scalp" and ff.distance(p) <= margin:
+            return True
+    return False
+
+
+def frame_stats(frame: FrameData, near_thr: float = 0.15, lip_tip_thr: float = 0.06,
+                knuckle_lip_thr: float = 0.08, hair_margin: float = 0.10) -> FrameStats:
     """Measure hands relative to the face for one frame."""
     if frame.face is None:
         return FrameStats(frame.ts, valid=False)
@@ -165,6 +207,8 @@ def frame_stats(frame: FrameData, near_thr: float = 0.15) -> FrameStats:
     best = None
     for hand in frame.hands:
         hpx = to_pixels(hand.landmarks, frame.width, frame.height)
+        st.lip_contact = st.lip_contact or lip_contact(ff, hpx, lip_tip_thr, knuckle_lip_thr)
+        st.hair_contact = st.hair_contact or hair_contact(ff, hpx, hair_margin)
         dists = np.array([ff.distance(hpx[i]) for i in FINGERTIPS])
         k = int(np.argmin(dists))
         touching = np.flatnonzero(dists < near_thr)

@@ -82,3 +82,33 @@ def test_no_face_or_no_hand():
 def test_glasses_zone():
     assert is_glasses_zone(0.0, -0.3) and is_glasses_zone(0.45, -0.3)
     assert not is_glasses_zone(0.3, 0.0)
+
+
+def _ff_and_hand(fr):
+    from noacne.geometry import to_pixels
+    ff = face_frame(fr.face, fr.width, fr.height)
+    return ff, to_pixels(fr.hands[0].landmarks, fr.width, fr.height)
+
+
+def test_lip_contact_fingertip_and_knuckle():
+    from noacne.geometry import lip_contact
+    assert frame_stats(frame_with_tip_at((0.0, 0.2))).lip_contact  # fingertip on the lips
+    assert frame_stats(frame_with_tip_at((0.15, 0.3))).lip_contact  # lower lip, off-center
+    # Knuckle at the upper lip with the fingertip check switched off.
+    fist = hand_pose({k: 0.9 for k in ("index", "middle", "ring", "pinky")}, thumb="tuck")
+    ff, hpx = _ff_and_hand(frame_with_tip_at((0.0, 0.08), pose=fist, anchor=10))
+    assert lip_contact(ff, hpx, tip_thr=-1.0)
+    ff, hpx = _ff_and_hand(frame_with_tip_at((0.0, 0.62), pose=fist, anchor=10))  # under the chin
+    assert not lip_contact(ff, hpx, tip_thr=-1.0)
+    st = frame_stats(frame_with_tip_at((0.0, 0.6)))  # fingers up, tip at the chin
+    assert not st.lip_contact and not st.hair_contact
+
+
+def test_hair_contact_any_part_of_hand():
+    assert frame_stats(frame_with_tip_at((0.1, -1.0))).hair_contact  # top of the head
+    assert frame_stats(frame_with_tip_at((0.6, -0.4))).hair_contact  # side of the head
+    # Only the palm/wrist in the hair (fingertips elsewhere) still counts.
+    st = frame_stats(frame_with_tip_at((0.62, -0.3), anchor=0))
+    assert st.hair_contact
+    assert not frame_stats(frame_with_tip_at((1.5, -0.5))).hair_contact  # beside the head, not touching
+    assert not frame_stats(frame_with_tip_at((0.3, -0.05))).hair_contact  # cheek

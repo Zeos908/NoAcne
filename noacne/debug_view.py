@@ -100,11 +100,14 @@ class LiveView(QWidget):
         self.alert.setAlignment(Qt.AlignCenter)
         self.alert.setMinimumHeight(44)
         self.alert.setStyleSheet("font-size: 14pt; font-weight: 600; border-radius: 8px;")
-        hint = QLabel("Bars show the classifier's confidence for each behavior over the last "
-                      "2 seconds. The black tick is the alert threshold; an alert needs ~1.5 s "
-                      "above it.", objectName="subtitle")
+        self.contact = QLabel("", objectName="subtitle")
+        hint = QLabel("Skin picking: the classifier's confidence over the last 2 seconds. "
+                      "Nail biting (fingertip on the lips or knuckle at the upper lip) and hair "
+                      "pulling (any part of the hand in the hair) are contact timers: they cross "
+                      "the black tick after about 1.5 s and 2 s of contact. An alert needs ~1 s "
+                      "above the tick.", objectName="subtitle")
         hint.setWordWrap(True)
-        for wd in (title, self.scorer_label, self.region, self.dist, self.bars, self.alert, hint):
+        for wd in (title, self.scorer_label, self.region, self.dist, self.contact, self.bars, self.alert, hint):
             sl.addWidget(wd)
         sl.addStretch()
         lay = QHBoxLayout(self)
@@ -131,6 +134,8 @@ class LiveView(QWidget):
                 self.region.setText(f"Region: {r}{'  (touching)' if stats.near else ''}")
                 self.dist.setText(f"Nearest fingertip: {stats.min_dist:.2f} face widths"
                                   if stats.tip_uv else "No hands near the face")
+            touching = [name for name, on in (("lips", stats.lip_contact), ("hair", stats.hair_contact)) if on]
+            self.contact.setText("Contact: " + (" + ".join(touching) if touching else "-"))
 
     def on_event(self, ev) -> None:
         if ev.kind in ("alert", "escalate"):

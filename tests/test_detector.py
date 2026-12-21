@@ -1,10 +1,10 @@
 from noacne.config import Settings, Tuning
 from noacne.detector import AlertEngine, HeuristicScorer, face_touch_score, ramp
-from noacne.features import FEATURE_NAMES, Window
+from noacne.features import FEATURE_NAMES, RULE_FEATURES, Window
 
 
 def win(ts, **f):
-    base = {n: 0.0 for n in FEATURE_NAMES}
+    base = {n: 0.0 for n in FEATURE_NAMES + RULE_FEATURES}
     base.update(dict(pinch_mean=1.0, pinch_min=1.0, openness_mean=1.5, wrist_v_mean=2.0))
     base.update(f)
     return Window(ts, base, "left_cheek" if base["near_frac"] > 0 else None, 30)
@@ -133,3 +133,18 @@ def test_settings_threshold_with_offsets():
     assert s.threshold("picking") == Tuning().threshold_max
     s.threshold_offsets["picking"] = 0.04
     assert abs(s.threshold("picking") - 0.74) < 1e-9
+
+
+def test_contact_rules_wait_for_sustained_contact():
+    from noacne.detector import apply_contact_rules, hair_score, nail_biting_score
+    t = Tuning()
+    assert nail_biting_score(win(0, lip_frac=1.0, lip_dwell_s=1.0).features, t) < 0.7
+    assert nail_biting_score(win(0, lip_frac=1.0, lip_dwell_s=t.nail_min_dwell_s).features, t) >= 0.7
+    assert nail_biting_score(win(0, lip_frac=0.2, lip_dwell_s=5.0).features, t) < 0.7  # brief touches
+    assert hair_score(win(0, hair_frac=1.0, hair_dwell_s=1.5).features, t) < 0.7
+    assert hair_score(win(0, hair_frac=1.0, hair_dwell_s=t.hair_min_dwell_s).features, t) >= 0.7
+    # The rules replace the classifier's nail/hair guesses; picking is left alone.
+    clf = {"benign": 0.9, "picking": 0.05, "nail_biting": 0.03, "hair": 0.02}
+    out = apply_contact_rules(clf, win(0, hair_frac=1.0, hair_dwell_s=3.0).features, t)
+    assert out["hair"] >= 0.7 and out["picking"] == 0.05 and out["nail_biting"] == 0.0
+    assert out["benign"] <= 0.3 and "face_touch" in out

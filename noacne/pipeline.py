@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .config import Settings, Tuning
-from .detector import AlertEngine, Event, HeuristicScorer, face_touch_score
+from .detector import AlertEngine, Event, HeuristicScorer, apply_contact_rules
 from .features import Window, WindowFeaturizer
 from .frames import FrameData
 from .geometry import FrameStats, frame_stats
@@ -37,6 +37,10 @@ class FaceHold:
     def observe(self, st: FrameStats) -> None:
         if st.valid and not st.face_stale:
             self.hand_was_near = st.min_dist < self.near_dist
+
+
+def stats_for(fr: FrameData, t: Tuning) -> FrameStats:
+    return frame_stats(fr, t.near_thr, t.lip_tip_thr, t.knuckle_lip_thr, t.hair_margin)
 
 
 @dataclass
@@ -74,13 +78,12 @@ class Pipeline:
 
     def process(self, frame: FrameData) -> Output:
         fr = self.hold.apply(frame)
-        st = frame_stats(fr, self.t.near_thr)
+        st = stats_for(fr, self.t)
         self.hold.observe(st)
         out = Output(fr, st)
         win = self.featurizer.push(st)
         if win is not None:
-            scores = dict(self.scorer.predict(win.features))
-            scores["face_touch"] = face_touch_score(win.features, self.t)
+            scores = apply_contact_rules(self.scorer.predict(win.features), win.features, self.t)
             out.window, out.scores = win, scores
             out.events = self.engine.update(win, scores)
             self.last_scores, self.last_window = scores, win
@@ -100,7 +103,7 @@ def windows_from_frames(frames: list[FrameData], tuning: Tuning | None = None) -
     fz = WindowFeaturizer(t.window_s, t.stride_s)
     out = []
     for fr in frames:
-        st = frame_stats(hold.apply(fr), t.near_thr)
+        st = stats_for(hold.apply(fr), t)
         hold.observe(st)
         w = fz.push(st)
         if w is not None and fr.ts - frames[0].ts >= t.window_s - 1e-6:

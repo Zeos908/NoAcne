@@ -78,6 +78,9 @@ def draw_status(img: np.ndarray, st: FrameStats, fps: float | None = None) -> No
         lines.append(f"nearest region: {st.region or '-'}   fingertip dist: {d} fw")
         if st.tip_uv is not None:
             lines.append(f"pinch {st.pinch:.2f}  openness {st.openness:.2f}  hands near {st.hands_near}")
+        if st.lip_contact or st.hair_contact:
+            lines.append("contact: " + " + ".join(n for n, on in (("lips", st.lip_contact),
+                                                                  ("hair", st.hair_contact)) if on))
     if fps is not None:
         lines.append(f"{fps:.1f} fps")
     for i, s in enumerate(lines):

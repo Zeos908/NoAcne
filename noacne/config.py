@@ -68,6 +68,12 @@ class Tuning:
     face_touch_min_dwell_s: float = 1.0
     glasses_max_s: float = 1.5  # contact at bridge/temple shorter than this is ignored
     drinking_max_s: float = 3.0  # closed grip at the mouth shorter than this is ignored
+    # Contact rules for nail biting and hair pulling (distances in face widths).
+    lip_tip_thr: float = 0.06  # fingertip this close to the lips counts as on them
+    knuckle_lip_thr: float = 0.08  # knuckle this close to the upper lip
+    hair_margin: float = 0.10  # hand points this far outside the head outline still touch hair
+    nail_min_dwell_s: float = 1.5  # lip contact must last this long (at the default sensitivity)
+    hair_min_dwell_s: float = 2.0  # hair contact must last this long
     threshold_min: float = 0.5
     threshold_max: float = 0.9
     false_alarm_step: float = 0.02

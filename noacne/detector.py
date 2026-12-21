@@ -101,6 +101,34 @@ def load_scorer(use_classifier: bool = True, path: Path | None = None):
     return HeuristicScorer()
 
 
+def _timing(d: float, min_dwell: float) -> float:
+    """Contact time -> score. Below min_dwell the score stays under the default
+    threshold (0.7); once contact has lasted min_dwell it jumps above it and
+    keeps rising, so the sensitivity slider effectively sets how long it waits."""
+    return 0.6 * d / min_dwell if d < min_dwell else 0.75 + 0.25 * ramp(d, min_dwell, min_dwell + 2)
+
+
+def nail_biting_score(f: dict[str, float], t: Tuning) -> float:
+    """Fingertips on the lips, or knuckles at the upper lip, held for a while."""
+    return ramp(f["lip_frac"], 0.4, 0.6) * _timing(f["lip_dwell_s"], t.nail_min_dwell_s)
+
+
+def hair_score(f: dict[str, float], t: Tuning) -> float:
+    """Any part of the hand in the hair, held for a while."""
+    return ramp(f["hair_frac"], 0.4, 0.6) * _timing(f["hair_dwell_s"], t.hair_min_dwell_s)
+
+
+def apply_contact_rules(scores: dict[str, float], f: dict[str, float], t: Tuning) -> dict[str, float]:
+    """Nail biting and hair pulling come from the contact rules, not the
+    classifier (it only decides picking). Adds face_touch too."""
+    out = dict(scores)
+    out["nail_biting"] = nail_biting_score(f, t)
+    out["hair"] = hair_score(f, t)
+    out["benign"] = min(out.get("benign", 1.0), 1.0 - max(out["nail_biting"], out["hair"]))
+    out["face_touch"] = face_touch_score(f, t)
+    return out
+
+
 def face_touch_score(f: dict[str, float], t: Tuning) -> float:
     """Skincare mode: any sustained fingertip contact, minus obvious benign cases."""
     min_dwell = t.face_touch_min_dwell_s
@@ -108,11 +136,7 @@ def face_touch_score(f: dict[str, float], t: Tuning) -> float:
         min_dwell = max(min_dwell, t.glasses_max_s)  # adjusting glasses
     if f["tip_v_mean"] > 0.05 and f["openness_mean"] < 1.25:
         min_dwell = max(min_dwell, t.drinking_max_s)  # closed grip at mouth: a mug
-    d = f["dwell_s"]
-    # Below the minimum dwell the score stays under the default threshold (0.7);
-    # once contact has lasted min_dwell it jumps above it and keeps rising.
-    timing = 0.6 * d / min_dwell if d < min_dwell else 0.75 + 0.25 * ramp(d, min_dwell, min_dwell + 2)
-    return ramp(f["near_frac"], 0.5, 0.7) * timing
+    return ramp(f["near_frac"], 0.5, 0.7) * _timing(f["dwell_s"], min_dwell)
 
 
 # --------------------------------------------------------------- alert engine

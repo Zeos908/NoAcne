@@ -22,6 +22,10 @@ FEATURE_NAMES: list[str] = [
     "glasses_frac", "face_seen_frac",
 ]
 
+# Rule inputs, not classifier inputs: they ride along in Window.features but are
+# not part of FEATURE_NAMES, so trained models keep working unchanged.
+RULE_FEATURES: list[str] = ["lip_frac", "lip_dwell_s", "hair_frac", "hair_dwell_s"]
+
 HF_RATE = 15.0  # Hz, resampling rate for the high-frequency motion feature
 HF_BAND = (2.0, 7.5)  # Hz; 8 Hz is above Nyquist at 15 fps
 
@@ -56,7 +60,8 @@ def _hf_amplitude(ts: np.ndarray, xy: np.ndarray) -> float:
     return float(np.sqrt(total))
 
 
-def compute_window(frames: list[FrameStats], dwell_s: float) -> Window:
+def compute_window(frames: list[FrameStats], dwell_s: float,
+                   lip_dwell_s: float = 0.0, hair_dwell_s: float = 0.0) -> Window:
     n = len(frames)
     f: dict[str, float] = {}
     near = [s for s in frames if s.near]
@@ -111,9 +116,38 @@ def compute_window(frames: list[FrameStats], dwell_s: float) -> Window:
         sum(1 for s in near if is_glasses_zone(*s.tip_uv)) / len(near) if near else 0.0
     )
     f["face_seen_frac"] = sum(1 for s in frames if s.valid and not s.face_stale) / n if n else 0.0
+    f["lip_frac"] = sum(1 for s in frames if s.lip_contact) / n if n else 0.0
+    f["lip_dwell_s"] = lip_dwell_s
+    f["hair_frac"] = sum(1 for s in frames if s.hair_contact) / n if n else 0.0
+    f["hair_dwell_s"] = hair_dwell_s
 
     main = max(set(regions), key=regions.count) if regions else None
+    if main is None and f["hair_frac"] > 0.5:  # hand in the hair, fingertips not "near"
+        main = "hairline_scalp"
     return Window(frames[-1].ts if frames else 0.0, f, main, n)
+
+
+class Dwell:
+    """How long a condition has held, ignoring dropouts up to `gap_s`."""
+
+    def __init__(self, gap_s: float = 0.5):
+        self.gap_s = gap_s
+        self.since: float | None = None
+        self.last: float | None = None
+
+    def reset(self) -> None:
+        self.since = self.last = None
+
+    def update(self, now: float, on: bool) -> None:
+        if on:
+            if self.since is None or self.last is None or now - self.last > self.gap_s:
+                self.since = now
+            self.last = now
+
+    def value(self, now: float) -> float:
+        if self.since is None or self.last is None or now - self.last > self.gap_s:
+            return 0.0
+        return self.last - self.since
 
 
 class WindowFeaturizer:
@@ -125,20 +159,20 @@ class WindowFeaturizer:
         self.stride_s = stride_s
         self.dwell_gap_s = dwell_gap_s
         self.buf: deque[FrameStats] = deque()
-        self.near_since: float | None = None
-        self.last_near: float | None = None
+        self.near = Dwell(dwell_gap_s)
+        self.lip = Dwell(dwell_gap_s)
+        self.hair = Dwell(dwell_gap_s)
         self.next_emit: float | None = None
 
     def reset(self) -> None:
         self.buf.clear()
-        self.near_since = self.last_near = self.next_emit = None
+        self.near.reset()
+        self.lip.reset()
+        self.hair.reset()
+        self.next_emit = None
 
     def dwell(self, now: float) -> float:
-        if self.near_since is None or self.last_near is None:
-            return 0.0
-        if now - self.last_near > self.dwell_gap_s:
-            return 0.0
-        return self.last_near - self.near_since
+        return self.near.value(now)
 
     def push(self, st: FrameStats) -> Window | None:
         now = st.ts
@@ -147,10 +181,9 @@ class WindowFeaturizer:
         self.buf.append(st)
         while self.buf and self.buf[0].ts < now - self.window_s:
             self.buf.popleft()
-        if st.near:
-            if self.near_since is None or self.last_near is None or now - self.last_near > self.dwell_gap_s:
-                self.near_since = now
-            self.last_near = now
+        self.near.update(now, st.near)
+        self.lip.update(now, st.lip_contact)
+        self.hair.update(now, st.hair_contact)
         if self.next_emit is None:
             self.next_emit = now + self.stride_s
             return None
@@ -158,5 +191,6 @@ class WindowFeaturizer:
             self.next_emit += self.stride_s
             if self.next_emit < now:  # fell behind (e.g. paused)
                 self.next_emit = now + self.stride_s
-            return compute_window(list(self.buf), self.dwell(now))
+            return compute_window(list(self.buf), self.dwell(now),
+                                  self.lip.value(now), self.hair.value(now))
         return None
