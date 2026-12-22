@@ -460,8 +460,8 @@ def main(argv=None) -> None:
         sys.exit(selftest())
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-                        handlers=[logging.FileHandler(data_dir() / "noacne.log", encoding="utf-8"),
-                                  logging.StreamHandler()])
+                        handlers=[logging.FileHandler(data_dir() / "noacne.log", encoding="utf-8")]
+                        + ([logging.StreamHandler()] if sys.stderr else []))  # none under pythonw
     app = QApplication.instance() or QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setQuitOnLastWindowClosed(False)

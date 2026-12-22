@@ -15,7 +15,36 @@ People with body-focused repetitive behaviors (BFRBs) are often treated with **h
 - **Delete everything:** Settings → Privacy → *Delete all my data*.
 - Data and settings live in `%LOCALAPPDATA%\NoAcne\`. Settings → Privacy → *Open data folder* opens it.
 
-## Quick start (Windows 10/11)
+## Install on a new computer (Windows 10/11)
+
+About 15 minutes the first time, most of it waiting for downloads. You need a webcam and an internet connection for setup; after setup NoAcne works offline.
+
+1. **Install Python.** Download **Python 3.14 (64-bit)** from [python.org/downloads/windows](https://www.python.org/downloads/windows/) (the "Windows installer (64-bit)" link). Run it, tick **"Add python.exe to PATH"** on the first screen, and click **Install Now**.
+2. **Download NoAcne.** On [github.com/Zeos908/NoAcne](https://github.com/Zeos908/NoAcne), click the green **Code** button, then **Download ZIP**.
+3. **Unzip it.** In Downloads, right-click the ZIP → **Extract All** → **Extract**. Open the extracted folder until you see `setup_windows.bat`, `README.md` and the `noacne` folder.
+4. **Run setup.** Double-click **`setup_windows.bat`**. If Windows shows "Windows protected your PC", click **More info** → **Run anyway**. A black window shows 5 steps: environment, packages, models, starter model, self-check. When it finishes, it adds a **NoAcne** shortcut to the desktop and starts NoAcne.
+5. **First launch.** A short welcome walks through privacy, what you want help with, a 10-second camera check, and the alert style. Then NoAcne sits in the system tray as a hand icon. It may be hidden under the **^** arrow next to the clock.
+
+**Every time after that:** double-click the **NoAcne** desktop shortcut, or `start_noacne.bat` in the folder.
+
+**To try it:** right-click the tray icon → **Demo mode**. It shows the camera with the detected hand and face points and live scores. Rest your chin on your hand (no alert), then touch your fingertips to your lips for 2 seconds (nail-biting alert) or put a hand in your hair for 3 seconds (hair alert).
+
+**If something goes wrong**
+
+| What you see | What to do |
+| --- | --- |
+| "Python was not found" | Install Python (step 1) with "Add python.exe to PATH" ticked, then run setup again |
+| "DLL load failed" | Turn off Smart App Control: Windows Security → App & browser control → Smart App Control → Off. Run setup again |
+| The camera doesn't open | Windows Settings → Privacy & security → Camera: turn on *Camera access* and *Let desktop apps access your camera*. Close Teams, Zoom or the Camera app |
+| Wrong camera | Tray icon → Settings → Detection → *Camera* |
+| Setup stopped partway | Run it again; it continues where it left off |
+
+Running setup again is always safe. To uninstall, quit NoAcne from the tray, delete the folder, and delete `%LOCALAPPDATA%\NoAcne` (your data).
+
+## Manual setup (developers, Windows 10/11)
+
+`setup_windows.bat` runs these same steps.
+
 
 Use **64-bit Python 3.14 or 3.15** from python.org. Tick "Add python.exe to PATH" and keep the "py launcher" option. Tested on 3.12, 3.13, 3.14 and 3.15 (beta 4); every dependency has Windows wheels for 3.14 and 3.15. If you use 3.15, write `py -3.15` below instead of `py -3.14`.
 
