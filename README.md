@@ -15,7 +15,18 @@ People with body-focused repetitive behaviors (BFRBs) are often treated with **h
 - **Delete everything:** Settings → Privacy → *Delete all my data*.
 - Data and settings live in `%LOCALAPPDATA%\NoAcne\`. Settings → Privacy → *Open data folder* opens it.
 
-## Install on a new computer (Windows 10/11)
+## Download and run (easiest, no Python needed)
+
+1. Download **[NoAcne-windows.zip](https://github.com/Zeos908/NoAcne/releases/latest/download/NoAcne-windows.zip)** (from the [latest release](https://github.com/Zeos908/NoAcne/releases/latest)).
+2. Right-click the ZIP → **Extract All** → **Extract**.
+3. Open the extracted **NoAcne** folder and double-click **NoAcne.exe**. If Windows shows "Windows protected your PC", click **More info** → **Run anyway** (the app isn't signed with a paid certificate).
+
+Keep the whole folder together: `NoAcne.exe` needs the `_internal` folder next to it. GitHub Actions builds this download automatically from the code on every change (`.github/workflows/windows-build.yml`), after running the tests and the built app's self-check on Windows.
+
+## Install from source on a new computer (Windows 10/11)
+
+Use this to run the latest code or change it.
+
 
 About 15 minutes the first time, most of it waiting for downloads. You need a webcam and an internet connection for setup; after setup NoAcne works offline.
 
@@ -95,6 +106,8 @@ The first launch opens onboarding: what NoAcne does, the privacy promise, what y
 | `python -m pytest` | Tests |
 
 ## Build the Windows app
+
+GitHub Actions does this automatically and publishes the result as the latest release (see *Download and run*). To build it yourself:
 
 ```bash
 build_windows.bat
