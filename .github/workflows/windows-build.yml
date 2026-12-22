@@ -1,0 +1,77 @@
+# Builds NoAcne.exe on a real Windows machine, checks it, and publishes
+# NoAcne-windows.zip as the latest GitHub Release (a public download link).
+name: Windows build
+
+on:
+  push:
+    branches: [claude/relaxed-franklin-29udj7, main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write  # to publish the release
+
+concurrency:
+  group: windows-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Download models
+        run: python scripts/get_models.py
+
+      - name: Train the starter model
+        run: python -m noacne.train --synthetic-only --fast
+
+      - name: Tests
+        run: python -m pytest -q
+        env:
+          QT_QPA_PLATFORM: offscreen
+
+      - name: Build NoAcne.exe
+        run: pyinstaller noacne.spec --noconfirm --clean
+
+      - name: Self-test the built exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\NoAcne\NoAcne.exe -ArgumentList '--selftest' -Wait -PassThru
+          Get-Content "$env:LOCALAPPDATA\NoAcne\selftest.txt"
+          if ($p.ExitCode -ne 0) { throw "self-test failed (exit code $($p.ExitCode))" }
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          Copy-Item docs\WINDOWS_APP_README.txt dist\NoAcne\README.txt
+          Compress-Archive -Path dist\NoAcne -DestinationPath NoAcne-windows.zip
+          "{0:N0} MB" -f ((Get-Item NoAcne-windows.zip).Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoAcne-windows
+          path: NoAcne-windows.zip
+          retention-days: 14
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-latest --cleanup-tag --yes 2>$null
+          $notes = "Built from $env:GITHUB_SHA on $(Get-Date -Format yyyy-MM-dd).`n`nDownload NoAcne-windows.zip, unzip it, open the NoAcne folder and double-click NoAcne.exe. No Python needed. Windows 10/11, 64-bit."
+          gh release create windows-latest NoAcne-windows.zip --target $env:GITHUB_SHA --title "NoAcne for Windows" --notes $notes --latest

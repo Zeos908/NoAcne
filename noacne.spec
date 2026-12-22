@@ -6,7 +6,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
 root = Path(SPECPATH)
 models = root / "models"
-needed = ["hand_landmarker.task", "face_landmarker.task"]
+needed = ["hand_landmarker.task", "face_landmarker.task", "pose_landmarker_lite.task"]
 missing = [m for m in needed if not (models / m).exists()]
 if missing:
     raise SystemExit(f"missing {missing}: run `python scripts/get_models.py` first")

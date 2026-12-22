@@ -428,26 +428,36 @@ def selftest() -> int:
     from .replay import replay_frames
     from .synth import demo_sequence
     from .tracker import Tracker
+    lines: list[str] = []
+
+    def say(msg: str) -> None:  # also kept in a file: the windowed exe has no console
+        print(msg)
+        lines.append(msg)
     try:
         tr = Tracker()
         fr = tr.process(np.zeros((480, 640, 3), np.uint8), time.time(), 1)
         tr.close()
-        print(f"tracker ok (face found on blank image: {fr.face is not None})")
+        say(f"tracker ok (face found on blank image: {fr.face is not None})")
         scorer = load_scorer(True)
-        print(f"scorer: {scorer.name}")
+        say(f"scorer: {scorer.name}")
         (_, rest), (_, pick) = demo_sequence()
         s = Settings(mode="bfrb")
         r1, r2 = replay_frames(rest, s, scorer), replay_frames(pick, s, scorer)
         ok = not r1.alerts and any(a.behavior == "picking" for a in r2.alerts)
-        print(f"demo replay: chin rest alerts={[a.behavior for a in r1.alerts]}, "
+        say(f"demo replay: chin rest alerts={[a.behavior for a in r1.alerts]}, "
               f"picking alerts={[a.behavior for a in r2.alerts]}")
         from .alerts import ASSETS_DIR
         ok = ok and (ASSETS_DIR / "chime.wav").exists()
-        print("SELFTEST OK" if ok else "SELFTEST FAIL")
+        say("SELFTEST OK" if ok else "SELFTEST FAIL")
         return 0 if ok else 1
     except Exception as e:
-        print(f"SELFTEST FAIL: {e!r}")
+        say(f"SELFTEST FAIL: {e!r}")
         return 1
+    finally:
+        try:
+            (data_dir() / "selftest.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        except OSError:
+            pass
 
 
 def main(argv=None) -> None:
