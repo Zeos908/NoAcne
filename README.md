@@ -113,7 +113,7 @@ GitHub Actions does this automatically and publishes the result as the latest re
 build_windows.bat
 ```
 
-This downloads the models if needed, trains the bootstrap model if there isn't one, runs PyInstaller in **one-folder** mode (`noacne.spec`), and then runs `dist\NoAcne\NoAcne.exe --selftest`. To share the app, zip the whole `dist\NoAcne` folder. **Test the build on a clean Windows user account before the demo.** The build has been verified on Linux (where the self-test passes), but not yet on Windows.
+This downloads the models if needed, trains the bootstrap model if there isn't one, runs PyInstaller in **one-folder** mode (`noacne.spec`), and then runs `dist\NoAcne\NoAcne.exe --selftest`. To share the app, zip the whole `dist\NoAcne` folder. The GitHub Actions build runs the tests and the built exe's self-test on Windows Server; **still try the download once on a normal Windows 10/11 laptop with a webcam before the demo.**
 
 ## How detection works
 
