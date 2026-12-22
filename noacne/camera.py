@@ -226,6 +226,7 @@ class DetectionWorker(QThread):
                 if reload_scorer:
                     self.pipeline.scorer = load_scorer(settings.use_classifier)
                 self.pipeline.reconfigure(settings)
+                tracker.pose_enabled = settings.pose_fallback
 
                 off_hours = not in_focus_hours(settings)
                 if paused or off_hours or cam_changed:

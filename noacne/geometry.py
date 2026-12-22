@@ -35,6 +35,16 @@ NOSE_BRIDGE = 168
 FINGERTIPS = (4, 8, 12, 16, 20)
 # Finger joints ("knuckles"): thumb MCP/IP and each finger's MCP, PIP and DIP.
 KNUCKLES = (2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 19)
+# fingertip -> (finger base, joints between base and tip)
+FINGER_CHAIN = {4: (2, (3,)), 8: (5, (6, 7)), 12: (9, (10, 11)), 16: (13, (14, 15)), 20: (17, (18, 19))}
+CURLED_RATIO = 0.65  # tip-to-base distance / finger length below this = curled finger
+BEHIND_TOL = 0.03  # face widths a knuckle must be closer than its fingertip
+Z_BEHIND_TOL = 0.05  # face widths a knuckle must be further from the camera than its tip (noisier)
+
+# Body pose hand points (wrist, pinky, index, thumb) per side. Rough, but they
+# exist when the hand model misses a hand that is on top of the head.
+POSE_HANDS = ((15, 17, 19, 21), (16, 18, 20, 22))
+POSE_WRISTS = (15, 16)
 
 # MediaPipe face mesh lip contours (checked against the template: upper lip
 # v ~0.12-0.17, lower lip v ~0.19-0.33).
@@ -69,6 +79,11 @@ class FaceFrame:
 
     def to_image(self, pts_uv: np.ndarray) -> np.ndarray:
         return (np.asarray(pts_uv, dtype=np.float64) * self.face_width) @ self.rot + self.origin
+
+    def depth(self, pt_px) -> float:
+        """Signed distance to the head outline in face widths: positive inside,
+        negative outside. Higher = closer to (or further into) the face."""
+        return cv2.pointPolygonTest(self.hull, (float(pt_px[0]), float(pt_px[1])), True) / self.face_width
 
     def distance(self, pt_px) -> float:
         """2D distance from a point to the head outline, in face widths (0 if inside)."""
@@ -153,16 +168,18 @@ class FrameStats:
     lip_contact: bool = False  # a fingertip on the lips, or a knuckle at the upper lip
     lip_tip_contact: bool = False  # the fingertip part of lip_contact
     hair_contact: bool = False  # any part of a hand in the hair
+    pose_hair: bool = False  # hair contact found only by the body pose fallback
 
 
-def hand_metrics(hand_px: np.ndarray) -> tuple[float, float, float]:
-    """(hand size px, pinch, openness) for one hand in pixels."""
+def hand_metrics(hand_px: np.ndarray, hidden: set[int] = frozenset()) -> tuple[float, float, float]:
+    """(hand size px, pinch, openness) for one hand in pixels. A curled
+    fingertip behind its knuckle (`hidden`) can't be pinching: the thumb next
+    to a curled index finger is a fist, not a pinch."""
     size = float(np.linalg.norm(hand_px[MIDDLE_MCP] - hand_px[WRIST]))
     size = max(size, 1e-6)
-    pinch = min(
-        np.linalg.norm(hand_px[THUMB_TIP] - hand_px[INDEX_TIP]),
-        np.linalg.norm(hand_px[THUMB_TIP] - hand_px[MIDDLE_TIP]),
-    ) / size
+    pairs = [t for t in (INDEX_TIP, MIDDLE_TIP) if t not in hidden and THUMB_TIP not in hidden]
+    pinch = (min(np.linalg.norm(hand_px[THUMB_TIP] - hand_px[t]) for t in pairs) / size
+             if pairs else np.nan)
     tips = hand_px[list(FINGERTIPS)]
     openness = float(np.mean(np.linalg.norm(tips - hand_px[WRIST], axis=1))) / size
     return size, float(pinch), openness
@@ -178,7 +195,7 @@ LIP_SPAN_FRAC = 0.85  # share of the mouth's half-width that counts as "on the l
 
 
 def lip_contact(ff: FaceFrame, hpx: np.ndarray, tip_thr: float = 0.06,
-                knuckle_thr: float = 0.08) -> tuple[bool, bool]:
+                knuckle_thr: float = 0.08, h3: np.ndarray | None = None) -> tuple[bool, bool]:
     """Nail-biting cues: (a fingertip on or within tip_thr of the lips,
     a knuckle within knuckle_thr of the upper lip). Thresholds in face widths."""
     # Only between the mouth corners: a hand picking at the cheek often sits
@@ -187,8 +204,13 @@ def lip_contact(ff: FaceFrame, hpx: np.ndarray, tip_thr: float = 0.06,
     half = LIP_SPAN_FRAC * float(np.max(np.abs(corners_u)))
     u = ff.to_local(hpx)[:, 0]
     lips = ff.mesh_px[list(LIPS_OUTLINE)].astype(np.float32).reshape(-1, 1, 2)
-    tip = any(abs(u[i]) <= half and _poly_dist(lips, hpx[i], ff.face_width) <= tip_thr
-              for i in FINGERTIPS)
+    hidden: set[int] = set()
+    if h3 is not None:  # curled fingertips behind their own knuckles don't count
+        hidden = hidden_tips(h3, lambda i: cv2.pointPolygonTest(
+            lips, (float(hpx[i][0]), float(hpx[i][1])), True) / ff.face_width,
+            z_tol_px=Z_BEHIND_TOL * ff.face_width)
+    tip = any(i not in hidden and abs(u[i]) <= half
+              and _poly_dist(lips, hpx[i], ff.face_width) <= tip_thr for i in FINGERTIPS)
     upper = ff.mesh_px[list(UPPER_LIP)].astype(np.float32).reshape(-1, 1, 2)
     knuckle = any(abs(u[i]) <= half and _poly_dist(upper, hpx[i], ff.face_width) <= knuckle_thr
                   for i in KNUCKLES)
@@ -216,6 +238,53 @@ def hair_contact(ff: FaceFrame, hpx: np.ndarray, margin: float = 0.35) -> bool:
     return False
 
 
+def _pose_hair(st: FrameStats, ff: FaceFrame, frame: FrameData, margin: float) -> None:
+    """Hands on the head that the hand model missed, from the body pose."""
+    pose_px = to_pixels(frame.pose, frame.width, frame.height)
+    wrists = [to_pixels(h.landmarks, frame.width, frame.height)[WRIST] for h in frame.hands]
+    for side, wrist in zip(POSE_HANDS, POSE_WRISTS):
+        # Skip a side whose hand the hand model already found (checked above).
+        if any(np.linalg.norm(w - pose_px[wrist]) < 0.4 * ff.face_width for w in wrists):
+            continue
+        if hair_contact(ff, pose_px[list(side)], margin):
+            st.hair_contact = st.pose_hair = True
+            return
+
+
+def hand_3d(hand_lm: np.ndarray, width: int, height: int) -> np.ndarray:
+    """Hand landmarks in pixels, with MediaPipe's z on the same scale as x."""
+    return np.c_[hand_lm[:, 0] * width, hand_lm[:, 1] * height, hand_lm[:, 2] * width]
+
+
+def hidden_tips(h3: np.ndarray, closeness, tol: float = BEHIND_TOL,
+                z_tol_px: float | None = None) -> set[int]:
+    """Fingertips that aren't the part touching: the finger is curled and one
+    of its own knuckles sits between the tip and the face. Example: a fist
+    under the chin, where the knuckles rest on the chin and the curled
+    fingertips only look close in the 2D picture.
+
+    "Between" is checked two ways:
+      * in the picture: a knuckle is closer to the face (or lips) than the tip;
+        `closeness(i)` = how close point i is, higher = closer, in units of `tol`
+      * in depth (z_tol_px given): a knuckle is further from the camera than the
+        tip, i.e. the tip curls toward the camera in front of the face, which is
+        behind the hand
+    """
+    hidden = set()
+    for tip, (base, joints) in FINGER_CHAIN.items():
+        chain = [base, *joints, tip]
+        length = sum(np.linalg.norm(h3[a] - h3[b]) for a, b in zip(chain, chain[1:]))
+        if length <= 0 or np.linalg.norm(h3[tip] - h3[base]) / length >= CURLED_RATIO:
+            continue  # straight or only slightly bent: the tip can be touching
+        c_tip = closeness(tip)
+        knuckles = (base, *joints)
+        if any(closeness(j) > c_tip + tol for j in knuckles):
+            hidden.add(tip)
+        elif z_tol_px is not None and any(h3[j, 2] > h3[tip, 2] + z_tol_px for j in knuckles):
+            hidden.add(tip)
+    return hidden
+
+
 def frame_stats(frame: FrameData, near_thr: float = 0.15, lip_tip_thr: float = 0.06,
                 knuckle_lip_thr: float = 0.08, hair_margin: float = 0.35) -> FrameStats:
     """Measure hands relative to the face for one frame."""
@@ -228,11 +297,15 @@ def frame_stats(frame: FrameData, near_thr: float = 0.15, lip_tip_thr: float = 0
     best = None
     for hand in frame.hands:
         hpx = to_pixels(hand.landmarks, frame.width, frame.height)
-        tip, knuckle = lip_contact(ff, hpx, lip_tip_thr, knuckle_lip_thr)
+        h3 = hand_3d(hand.landmarks, frame.width, frame.height)
+        tip, knuckle = lip_contact(ff, hpx, lip_tip_thr, knuckle_lip_thr, h3)
         st.lip_tip_contact = st.lip_tip_contact or tip
         st.lip_contact = st.lip_contact or tip or knuckle
         st.hair_contact = st.hair_contact or hair_contact(ff, hpx, hair_margin)
-        dists = np.array([ff.distance(hpx[i]) for i in FINGERTIPS])
+        # A curled fingertip behind its own knuckle isn't touching (fist under
+        # the chin): treat it as out of reach for the "near" measurements.
+        hidden = hidden_tips(h3, lambda i: ff.depth(hpx[i]), z_tol_px=Z_BEHIND_TOL * ff.face_width)
+        dists = np.array([DIST_CAP if i in hidden else ff.distance(hpx[i]) for i in FINGERTIPS])
         k = int(np.argmin(dists))
         touching = np.flatnonzero(dists < near_thr)
         if len(touching) > 1:
@@ -243,11 +316,13 @@ def frame_stats(frame: FrameData, near_thr: float = 0.15, lip_tip_thr: float = 0
         if dists[k] < near_thr:
             st.hands_near += 1
         if best is None or dists[k] < best[0]:
-            best = (float(dists[k]), hpx, FINGERTIPS[k], dists)
+            best = (float(dists[k]), hpx, FINGERTIPS[k], dists, hidden)
+    if frame.pose is not None and not st.hair_contact:
+        _pose_hair(st, ff, frame, hair_margin)
     if best is None:
         return st
-    d, hpx, tip_idx, dists = best
-    size, pinch, openness = hand_metrics(hpx)
+    d, hpx, tip_idx, dists, hidden = best
+    size, pinch, openness = hand_metrics(hpx, hidden)
     tip_uv = ff.to_local(hpx[tip_idx][None])[0]
     wrist_uv = ff.to_local(hpx[WRIST][None])[0]
     st.min_dist = d

@@ -22,6 +22,11 @@ FEATURE_NAMES: list[str] = [
     "glasses_frac", "face_seen_frac",
 ]
 
+# Bump when per-frame measurements change meaning, so cached training windows
+# from an older version are rebuilt instead of mixed with new ones.
+# 2: curled fingertips behind their own knuckles no longer count as touching.
+FEATURES_VERSION = 2
+
 # Rule inputs, not classifier inputs: they ride along in Window.features but are
 # not part of FEATURE_NAMES, so trained models keep working unchanged.
 RULE_FEATURES: list[str] = ["lip_frac", "lip_tip_frac", "lip_dwell_s", "hair_frac", "hair_dwell_s"]

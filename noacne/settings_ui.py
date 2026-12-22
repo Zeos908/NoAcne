@@ -195,6 +195,11 @@ class SettingsDialog(QDialog):
         row.addWidget(self.use_clf, 1)
         row.addWidget(reset)
         fl.addRow(row)
+        self.pose = QCheckBox("Also look for hands on top of my head (uses a little more CPU)")
+        self.pose.setToolTip("Uses a body-pose model to notice hands in your hair that the hand "
+                             "tracker can't see, like both hands on top of your head.")
+        self.pose.setChecked(self.s.pose_fallback)
+        fl.addRow(self.pose)
         lay.addWidget(sens)
         lay.addStretch()
         return w
@@ -323,6 +328,7 @@ class SettingsDialog(QDialog):
         for b, sl in self.sliders.items():
             s.thresholds[b] = sensitivity_to_threshold(sl.value())
         s.use_classifier = self.use_clf.isChecked()
+        s.pose_fallback = self.pose.isChecked()
         self.alerts.apply(s)
         s.focus_enabled = self.focus.isChecked()
         s.focus_days = [i for i, cb in enumerate(self.day_checks) if cb.isChecked()]

@@ -138,7 +138,7 @@ def test_settings_threshold_with_offsets():
 def test_contact_rules_wait_for_sustained_contact():
     from noacne.detector import apply_contact_rules, hair_score, nail_biting_score
     t = Tuning()
-    assert nail_biting_score(win(0, lip_frac=1.0, lip_dwell_s=1.0).features, t) < 0.7
+    assert nail_biting_score(win(0, lip_frac=1.0, lip_dwell_s=0.6 * t.nail_min_dwell_s).features, t) < 0.6
     assert nail_biting_score(win(0, lip_frac=1.0, lip_dwell_s=t.nail_min_dwell_s).features, t) >= 0.7
     assert nail_biting_score(win(0, lip_frac=0.2, lip_dwell_s=5.0).features, t) < 0.7  # brief touches
     assert hair_score(win(0, hair_frac=1.0, hair_dwell_s=1.5).features, t) < 0.7

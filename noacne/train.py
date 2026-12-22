@@ -22,7 +22,7 @@ import numpy as np
 
 from .config import APP_VERSION, Settings, models_dir, project_root
 from .detector import CLASSES
-from .features import FEATURE_NAMES
+from .features import FEATURE_NAMES, FEATURES_VERSION
 from .frames import frames_from_npz
 from .pipeline import windows_from_frames
 
@@ -208,10 +208,11 @@ def retrain_with_feedback(data_dir: Path | None = None, out: Path | None = None,
                           personal_weight: float = 5.0) -> dict:
     """Background personalization: base data + the user's feedback samples."""
     cache = models_dir() / BASE_WINDOWS
-    if cache.exists():  # saved by `python -m noacne.train`, fast path
-        d = np.load(cache, allow_pickle=False)
+    d = np.load(cache, allow_pickle=False) if cache.exists() else None
+    if d is not None and "features_version" in d and int(d["features_version"]) == FEATURES_VERSION:
+        # saved by `python -m noacne.train`, fast path
         X, y, has_real = d["X"], d["y"].astype(str), bool(d["real"])
-    else:
+    else:  # no cache, or one from an older feature version: rebuild
         data_dir = data_dir or project_root() / "data"
         has_real = data_dir.exists() and any(data_dir.rglob("*.npz"))
         X, y, groups, _ = load_dataset(data_dir if has_real else None, synthetic=not has_real)
@@ -296,7 +297,7 @@ def main(argv=None) -> None:
 
     base = ~np.isin(groups, ["personal"])
     np.savez_compressed(a.out.parent / BASE_WINDOWS, X=X[base], y=y[base].astype(str),
-                        real=np.array(bool(real)))
+                        real=np.array(bool(real)), features_version=np.array(FEATURES_VERSION))
     meta = {"trained_at": time.time(), "source": source, "n_windows": int(len(y)),
             "participants": len(set(groups)), "threshold": a.threshold}
     print("Training the final model on all data ...", flush=True)

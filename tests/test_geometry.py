@@ -115,3 +115,81 @@ def test_hair_contact_any_part_of_hand():
     assert not frame_stats(frame_with_tip_at((1.5, -0.5))).hair_contact  # beside the head, not touching
     assert not frame_stats(frame_with_tip_at((0.75, -0.1))).hair_contact  # at the ear (phone call)
     assert not frame_stats(frame_with_tip_at((0.3, -0.05))).hair_contact  # cheek
+
+
+def _frame_with_pose(wrists_uv, hands=()):
+    """Face + body pose whose hand points (wrist, pinky, index, thumb) sit at wrists_uv."""
+    from noacne.frames import FrameData
+    from helpers import uv_to_px
+    fpx, _ = face_px()
+    pose = np.full((33, 4), np.nan, dtype=np.float32)
+    for side, uv in zip(((15, 17, 19, 21), (16, 18, 20, 22)), wrists_uv):
+        px = uv_to_px(np.array([uv]))[0]
+        for k, i in enumerate(side):
+            pose[i, :2] = (px + np.array([4.0 * k, -3.0 * k])) / np.array([W, H])
+            pose[i, 2:] = (0.0, 0.6)
+    return FrameData(0.0, W, H, norm(fpx), False, list(hands), pose)
+
+
+def test_pose_fallback_finds_hands_on_head():
+    # Both hands on the head, hand model found nothing (the real case from a webcam test).
+    st = frame_stats(_frame_with_pose([(-0.74, -0.50), (0.65, -0.46)]))
+    assert st.hair_contact and st.pose_hair
+    # Wrists down at the chin / on the desk: no hair contact.
+    st = frame_stats(_frame_with_pose([(-0.4, 0.5), (0.4, 1.8)]))
+    assert not st.hair_contact and not st.pose_hair
+
+
+def test_pose_fallback_skips_hands_the_hand_model_found():
+    from helpers import frame_with_tip_at
+    hand = frame_with_tip_at((0.3, -0.05), anchor=0).hands[0]  # wrist on the cheek
+    wrist_uv = (0.3, -0.05)
+    # Pose wrist on the side of the head, but the hand model already has that hand.
+    st = frame_stats(_frame_with_pose([(0.62, -0.4), (0.0, 2.0)], hands=[
+        frame_with_tip_at((0.62, -0.4), anchor=0).hands[0]]))
+    assert not st.pose_hair
+    st = frame_stats(_frame_with_pose([wrist_uv, (0.0, 2.0)], hands=[hand]))
+    assert not st.pose_hair
+
+
+def test_pose_round_trips_through_npz(tmp_path):
+    from noacne.frames import frames_from_npz, frames_to_npz
+    fr = _frame_with_pose([(-0.74, -0.50), (0.65, -0.46)])
+    frames_to_npz([fr, frame_no_hand(ts=0.1)], tmp_path / "c.npz")
+    back, _ = frames_from_npz(tmp_path / "c.npz")
+    assert back[0].pose is not None and np.allclose(back[0].pose, fr.pose, equal_nan=True)
+    assert back[1].pose is None
+
+
+def test_curled_fingertips_behind_knuckles_dont_count():
+    """Fist under the chin: the knuckles touch, the curled fingertips only look close."""
+    from noacne.geometry import hidden_tips
+    fist = hand_pose({k: 0.9 for k in ("index", "middle", "ring", "pinky")}, thumb="tuck")
+    up = lambda p: (lambda i: -p[i, 1])  # noqa: E731  face is above the hand: higher = closer
+    assert hidden_tips(fist, up(fist)) == {8, 12, 16, 20}
+    # An extended finger pointing at the face is touching with its tip.
+    point = hand_pose({"index": 0.1, "middle": 0.9, "ring": 0.9, "pinky": 0.9}, thumb="tuck")
+    assert 8 not in hidden_tips(point, up(point))
+    # A pinching (bent, not curled) index finger still counts, as in picking.
+    pinch = hand_pose({"index": 0.4, "middle": 0.7, "ring": 0.8, "pinky": 0.8}, thumb="pinch")
+    assert 8 not in hidden_tips(pinch, up(pinch))
+
+
+def test_tips_curled_toward_camera_in_front_of_face_dont_count():
+    """Chin resting on curled fingers: the tips curl toward the camera, in front
+    of the face, with the knuckles between them and the face (depth check)."""
+    from noacne.geometry import hidden_tips
+    fist = hand_pose({k: 0.9 for k in ("index", "middle", "ring", "pinky")}, thumb="tuck")
+    flat = lambda i: 0.0  # noqa: E731  all at the same 2D closeness (overlapping the face)
+    # hand_pose curls fingers toward the camera (-z): knuckles are further back.
+    assert {8, 12, 16, 20} <= hidden_tips(fist, flat, z_tol_px=0.05)
+    assert hidden_tips(fist, flat) == set()  # no depth info: nothing hidden
+
+
+def test_fist_is_not_a_pinch():
+    from noacne.geometry import hand_metrics
+    fist = hand_pose({k: 0.95 for k in ("index", "middle", "ring", "pinky")}, thumb="tuck")[:, :2]
+    _, pinch, _ = hand_metrics(fist, hidden={8, 12})
+    assert np.isnan(pinch)
+    _, pinch, _ = hand_metrics(fist)
+    assert np.isfinite(pinch)

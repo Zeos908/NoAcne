@@ -134,7 +134,8 @@ class LiveView(QWidget):
                 self.region.setText(f"Region: {r}{'  (touching)' if stats.near else ''}")
                 self.dist.setText(f"Nearest fingertip: {stats.min_dist:.2f} face widths"
                                   if stats.tip_uv else "No hands near the face")
-            touching = [name for name, on in (("lips", stats.lip_contact), ("hair", stats.hair_contact)) if on]
+            hair = "hair (body pose)" if stats.pose_hair else "hair"
+            touching = [name for name, on in (("lips", stats.lip_contact), (hair, stats.hair_contact)) if on]
             self.contact.setText("Contact: " + (" + ".join(touching) if touching else "-"))
 
     def on_event(self, ev) -> None:

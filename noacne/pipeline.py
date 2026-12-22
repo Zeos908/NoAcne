@@ -91,7 +91,7 @@ class Pipeline:
 
     def is_active(self, st: FrameStats) -> bool:
         """Should the camera run at the higher frame rate?"""
-        return st.valid and st.min_dist < self.t.active_dist
+        return st.valid and (st.min_dist < self.t.active_dist or st.hair_contact or st.lip_contact)
 
 
 def windows_from_frames(frames: list[FrameData], tuning: Tuning | None = None) -> list[Window]:

@@ -1,4 +1,4 @@
-"""Download the MediaPipe model files into models/ (one-time, ~11 MB).
+"""Download the MediaPipe model files into models/ (one-time, ~17 MB).
 
     python scripts/get_models.py
 
@@ -13,6 +13,8 @@ from pathlib import Path
 MODELS = {
     "hand_landmarker.task": "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task",
     "face_landmarker.task": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task",
+    # Optional pose fallback (hands on top of the head); the app runs without it.
+    "pose_landmarker_lite.task": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task",
 }
 DEST = Path(__file__).resolve().parent.parent / "models"
 

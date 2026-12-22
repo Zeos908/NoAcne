@@ -48,6 +48,15 @@ def draw_frame(img: np.ndarray, fr: FrameData, st: FrameStats | None = None,
                           (255, 255, 255) if hl else REGION_COLORS[r], 2 if hl else 1)
             if fr.face_stale:
                 _text(img, "face held (occluded)", (10, fr.height - 12), 0.5, (0, 200, 255))
+    if fr.pose is not None:  # body pose fallback: arms and rough hand points
+        pp = to_pixels(fr.pose, fr.width, fr.height)
+        col = (80, 220, 120) if (st is not None and st.pose_hair) else (150, 150, 150)
+        for a, b in ((11, 13), (13, 15), (12, 14), (14, 16)):  # shoulder-elbow-wrist
+            if np.all(np.isfinite(pp[[a, b]])):
+                cv2.line(img, tuple(pp[a].astype(int)), tuple(pp[b].astype(int)), col, 1, cv2.LINE_AA)
+        for i in range(15, 23):
+            if np.all(np.isfinite(pp[i])):
+                cv2.circle(img, tuple(pp[i].astype(int)), 4, col, 1, cv2.LINE_AA)
     for h in fr.hands:
         px = to_pixels(h.landmarks, fr.width, fr.height).astype(int)
         for a, b in HAND_EDGES:
@@ -79,8 +88,9 @@ def draw_status(img: np.ndarray, st: FrameStats, fps: float | None = None) -> No
         if st.tip_uv is not None:
             lines.append(f"pinch {st.pinch:.2f}  openness {st.openness:.2f}  hands near {st.hands_near}")
         if st.lip_contact or st.hair_contact:
+            hair = "hair (body pose)" if st.pose_hair else "hair"
             lines.append("contact: " + " + ".join(n for n, on in (("lips", st.lip_contact),
-                                                                  ("hair", st.hair_contact)) if on))
+                                                                  (hair, st.hair_contact)) if on))
     if fps is not None:
         lines.append(f"{fps:.1f} fps")
     for i, s in enumerate(lines):

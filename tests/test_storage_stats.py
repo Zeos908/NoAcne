@@ -111,7 +111,8 @@ def test_npz_roundtrip_has_no_pixels(tmp_path):
     assert np.allclose(back[0].face, frames[0].face) and back[1].face is None
     assert back[0].hands[0].handedness == "Right" and len(back[1].hands) == 0
     keys = set(np.load(p).files)
-    assert keys == {"ts", "size", "face", "face_ok", "face_stale", "hands", "hand_ok", "handed", "meta"}
+    assert keys == {"ts", "size", "face", "face_ok", "face_stale", "hands", "hand_ok", "handed",
+                    "pose", "pose_ok", "meta"}  # landmarks only
 
 
 def test_camera_labels_and_fallback():

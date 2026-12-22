@@ -41,6 +41,9 @@ def data_dir() -> Path:
 
 BFRB_BEHAVIORS = ("picking", "nail_biting", "hair")
 ALL_BEHAVIORS = (*BFRB_BEHAVIORS, "face_touch")
+# Default alert thresholds (lower = more sensitive). Nail biting starts more
+# sensitive (slider at 75 instead of 50).
+DEFAULT_THRESHOLDS = {"nail_biting": 0.6}
 BEHAVIOR_LABELS = {
     "picking": "Skin picking",
     "nail_biting": "Nail biting",
@@ -72,7 +75,7 @@ class Tuning:
     lip_tip_thr: float = 0.06  # fingertip this close to the lips counts as on them
     knuckle_lip_thr: float = 0.08  # knuckle this close to the upper lip
     hair_margin: float = 0.35  # hand points this far outside the head outline (above the ears) still touch hair
-    nail_min_dwell_s: float = 1.5  # lip contact must last this long (at the default sensitivity)
+    nail_min_dwell_s: float = 1.0  # lip contact must last this long (at the default sensitivity)
     hair_min_dwell_s: float = 2.0  # hair contact must last this long
     threshold_min: float = 0.5
     threshold_max: float = 0.9
@@ -83,11 +86,12 @@ class Tuning:
 
 @dataclass
 class Settings:
+    defaults_version: int = 2  # bumped when a default changes in a way load() migrates
     onboarded: bool = False
     camera_index: int = 0
     mode: str = "both"  # "bfrb" | "skin" | "both"
     behaviors: dict = field(default_factory=lambda: {b: True for b in BFRB_BEHAVIORS})
-    thresholds: dict = field(default_factory=lambda: {b: 0.7 for b in ALL_BEHAVIORS})
+    thresholds: dict = field(default_factory=lambda: {b: DEFAULT_THRESHOLDS.get(b, 0.7) for b in ALL_BEHAVIORS})
     # Personalization: raised by false alarms, decays slowly. Added to thresholds.
     threshold_offsets: dict = field(default_factory=lambda: {b: 0.0 for b in ALL_BEHAVIORS})
     last_false_alarm_ts: float = 0.0
@@ -106,6 +110,7 @@ class Settings:
     log_active_app: bool = False
     start_with_windows: bool = False
     use_classifier: bool = True
+    pose_fallback: bool = True  # body pose model finds hands on top of the head
     show_sample_data: bool = False
 
     # ---------------------------------------------------------------- helpers
@@ -145,6 +150,12 @@ class Settings:
                     setattr(s, k, v)
         if str(s.glow_color).lower() == "#7fb7ff":  # old default (before the Forest Canopy theme)
             s.glow_color = cls.glow_color
+        if int(raw.get("defaults_version", 1)) < 2:
+            # Version 2 made nail biting more sensitive by default. Move it only
+            # if it was still at the old default.
+            if abs(float(s.thresholds.get("nail_biting", 0.7)) - 0.7) < 1e-6:
+                s.thresholds["nail_biting"] = DEFAULT_THRESHOLDS["nail_biting"]
+        s.defaults_version = cls.defaults_version
         return s
 
     def save(self) -> None:
