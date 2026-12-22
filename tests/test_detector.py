@@ -143,8 +143,26 @@ def test_contact_rules_wait_for_sustained_contact():
     assert nail_biting_score(win(0, lip_frac=0.2, lip_dwell_s=5.0).features, t) < 0.7  # brief touches
     assert hair_score(win(0, hair_frac=1.0, hair_dwell_s=1.5).features, t) < 0.7
     assert hair_score(win(0, hair_frac=1.0, hair_dwell_s=t.hair_min_dwell_s).features, t) >= 0.7
-    # The rules replace the classifier's nail/hair guesses; picking is left alone.
+    # The rules replace the classifier's nail/hair guesses.
     clf = {"benign": 0.9, "picking": 0.05, "nail_biting": 0.03, "hair": 0.02}
     out = apply_contact_rules(clf, win(0, hair_frac=1.0, hair_dwell_s=3.0).features, t)
-    assert out["hair"] >= 0.7 and out["picking"] == 0.05 and out["nail_biting"] == 0.0
+    assert out["hair"] >= 0.7 and out["nail_biting"] == 0.0
     assert out["benign"] <= 0.3 and "face_touch" in out
+
+
+def test_lip_or_hair_contact_turns_picking_down():
+    from noacne.detector import apply_contact_rules
+    t = Tuning()
+    clf = {"benign": 0.0, "picking": 1.0, "nail_biting": 0.0, "hair": 0.0}
+    on_lips = apply_contact_rules(clf, win(0, lip_frac=1.0, lip_tip_frac=1.0, lip_dwell_s=3.0).features, t)
+    assert on_lips["picking"] == 0.0 and on_lips["nail_biting"] >= 0.7
+    # Only knuckles at the lip while the classifier is sure it's picking: picking wins.
+    knuckles = apply_contact_rules(clf, win(0, lip_frac=1.0, lip_dwell_s=3.0).features, t)
+    assert knuckles["picking"] == 1.0 and knuckles["nail_biting"] == 0.0
+    # Knuckles at the lip and no picking: nail biting.
+    calm = dict(clf, picking=0.0, benign=1.0)
+    assert apply_contact_rules(calm, win(0, lip_frac=1.0, lip_dwell_s=3.0).features, t)["nail_biting"] >= 0.7
+    in_hair = apply_contact_rules(clf, win(0, hair_frac=1.0, hair_dwell_s=3.0).features, t)
+    assert in_hair["picking"] == 0.0 and in_hair["hair"] >= 0.7
+    cheek = apply_contact_rules(clf, win(0).features, t)
+    assert cheek["picking"] == 1.0

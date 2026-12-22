@@ -151,6 +151,7 @@ class FrameStats:
     near: bool = False
     # Direct contact rules (any hand):
     lip_contact: bool = False  # a fingertip on the lips, or a knuckle at the upper lip
+    lip_tip_contact: bool = False  # the fingertip part of lip_contact
     hair_contact: bool = False  # any part of a hand in the hair
 
 
@@ -173,30 +174,50 @@ def _poly_dist(poly: np.ndarray, pt, scale: float) -> float:
     return max(0.0, -sd) / scale
 
 
+LIP_SPAN_FRAC = 0.85  # share of the mouth's half-width that counts as "on the lips"
+
+
 def lip_contact(ff: FaceFrame, hpx: np.ndarray, tip_thr: float = 0.06,
-                knuckle_thr: float = 0.08) -> bool:
-    """Nail-biting cue: a fingertip on (or within tip_thr of) the lips, or a
-    knuckle within knuckle_thr of the upper lip. Thresholds in face widths."""
+                knuckle_thr: float = 0.08) -> tuple[bool, bool]:
+    """Nail-biting cues: (a fingertip on or within tip_thr of the lips,
+    a knuckle within knuckle_thr of the upper lip). Thresholds in face widths."""
+    # Only between the mouth corners: a hand picking at the cheek often sits
+    # just beside the corner, which isn't "on the lips".
+    corners_u = ff.to_local(ff.mesh_px[[LIPS_UPPER_OUTER[0], LIPS_UPPER_OUTER[-1]]])[:, 0]
+    half = LIP_SPAN_FRAC * float(np.max(np.abs(corners_u)))
+    u = ff.to_local(hpx)[:, 0]
     lips = ff.mesh_px[list(LIPS_OUTLINE)].astype(np.float32).reshape(-1, 1, 2)
-    if any(_poly_dist(lips, hpx[i], ff.face_width) <= tip_thr for i in FINGERTIPS):
-        return True
+    tip = any(abs(u[i]) <= half and _poly_dist(lips, hpx[i], ff.face_width) <= tip_thr
+              for i in FINGERTIPS)
     upper = ff.mesh_px[list(UPPER_LIP)].astype(np.float32).reshape(-1, 1, 2)
-    return any(_poly_dist(upper, hpx[i], ff.face_width) <= knuckle_thr for i in KNUCKLES)
+    knuckle = any(abs(u[i]) <= half and _poly_dist(upper, hpx[i], ff.face_width) <= knuckle_thr
+                  for i in KNUCKLES)
+    return tip, knuckle
 
 
-def hair_contact(ff: FaceFrame, hpx: np.ndarray, margin: float = 0.10) -> bool:
+# Outside the estimated head outline, hand points count as "in the hair" only
+# above this height (face-local v), i.e. above the top of the ears, so a hand
+# at the ear (phone call) or on the cheek doesn't count.
+HAIR_OUTSIDE_MAX_V = -0.30
+
+
+def hair_contact(ff: FaceFrame, hpx: np.ndarray, margin: float = 0.35) -> bool:
     """Hair-pulling cue: any of the 21 hand points in the hair area (scalp,
-    hairline, and the sides of the head above the ears), or just outside the
-    head outline there (hair sticks out past the estimated outline)."""
+    hairline, and the sides of the head above the ears), or up to `margin`
+    face widths outside the estimated head outline above the ears, because
+    thick or curly hair sticks out well past it."""
     uv = ff.to_local(hpx)
     for p, (u, v) in zip(hpx, uv):
-        if region_of(u, v) == "hairline_scalp" and ff.distance(p) <= margin:
+        if region_of(u, v) != "hairline_scalp":
+            continue
+        d = ff.distance(p)
+        if d == 0.0 or (d <= margin and v < HAIR_OUTSIDE_MAX_V):
             return True
     return False
 
 
 def frame_stats(frame: FrameData, near_thr: float = 0.15, lip_tip_thr: float = 0.06,
-                knuckle_lip_thr: float = 0.08, hair_margin: float = 0.10) -> FrameStats:
+                knuckle_lip_thr: float = 0.08, hair_margin: float = 0.35) -> FrameStats:
     """Measure hands relative to the face for one frame."""
     if frame.face is None:
         return FrameStats(frame.ts, valid=False)
@@ -207,7 +228,9 @@ def frame_stats(frame: FrameData, near_thr: float = 0.15, lip_tip_thr: float = 0
     best = None
     for hand in frame.hands:
         hpx = to_pixels(hand.landmarks, frame.width, frame.height)
-        st.lip_contact = st.lip_contact or lip_contact(ff, hpx, lip_tip_thr, knuckle_lip_thr)
+        tip, knuckle = lip_contact(ff, hpx, lip_tip_thr, knuckle_lip_thr)
+        st.lip_tip_contact = st.lip_tip_contact or tip
+        st.lip_contact = st.lip_contact or tip or knuckle
         st.hair_contact = st.hair_contact or hair_contact(ff, hpx, hair_margin)
         dists = np.array([ff.distance(hpx[i]) for i in FINGERTIPS])
         k = int(np.argmin(dists))

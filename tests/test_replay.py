@@ -89,7 +89,9 @@ def test_demo_sequence_rest_then_pick():
                                           ("drinking", False), ("other_near_face", False), ("none", False)])
 def test_classifier_on_unseen_synthetic_participants(label, expect):
     if expect:
-        assert alert_rate(label, load_scorer(True), n=5, behaviors={label}) >= 0.8
+        # Picking at the lips counts as nail biting under the contact rule.
+        named = {"picking", "nail_biting"} if label == "picking" else {label}
+        assert alert_rate(label, load_scorer(True), n=5, behaviors=named) >= 0.8
     else:  # no picking alerts on benign poses (nail/hair are contact rules, see above)
         assert alert_rate(label, load_scorer(True), n=5, behaviors={"picking"}) <= 0.2
 

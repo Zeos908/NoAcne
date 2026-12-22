@@ -97,9 +97,9 @@ def test_lip_contact_fingertip_and_knuckle():
     # Knuckle at the upper lip with the fingertip check switched off.
     fist = hand_pose({k: 0.9 for k in ("index", "middle", "ring", "pinky")}, thumb="tuck")
     ff, hpx = _ff_and_hand(frame_with_tip_at((0.0, 0.08), pose=fist, anchor=10))
-    assert lip_contact(ff, hpx, tip_thr=-1.0)
+    assert lip_contact(ff, hpx, tip_thr=-1.0)[1]
     ff, hpx = _ff_and_hand(frame_with_tip_at((0.0, 0.62), pose=fist, anchor=10))  # under the chin
-    assert not lip_contact(ff, hpx, tip_thr=-1.0)
+    assert not any(lip_contact(ff, hpx, tip_thr=-1.0))
     st = frame_stats(frame_with_tip_at((0.0, 0.6)))  # fingers up, tip at the chin
     assert not st.lip_contact and not st.hair_contact
 
@@ -110,5 +110,8 @@ def test_hair_contact_any_part_of_hand():
     # Only the palm/wrist in the hair (fingertips elsewhere) still counts.
     st = frame_stats(frame_with_tip_at((0.62, -0.3), anchor=0))
     assert st.hair_contact
+    # Pinching hair that sticks out ~0.3 face widths past the outline (thick/curly hair).
+    assert frame_stats(frame_with_tip_at((-0.75, -0.9))).hair_contact
     assert not frame_stats(frame_with_tip_at((1.5, -0.5))).hair_contact  # beside the head, not touching
+    assert not frame_stats(frame_with_tip_at((0.75, -0.1))).hair_contact  # at the ear (phone call)
     assert not frame_stats(frame_with_tip_at((0.3, -0.05))).hair_contact  # cheek

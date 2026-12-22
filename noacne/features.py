@@ -24,7 +24,7 @@ FEATURE_NAMES: list[str] = [
 
 # Rule inputs, not classifier inputs: they ride along in Window.features but are
 # not part of FEATURE_NAMES, so trained models keep working unchanged.
-RULE_FEATURES: list[str] = ["lip_frac", "lip_dwell_s", "hair_frac", "hair_dwell_s"]
+RULE_FEATURES: list[str] = ["lip_frac", "lip_tip_frac", "lip_dwell_s", "hair_frac", "hair_dwell_s"]
 
 HF_RATE = 15.0  # Hz, resampling rate for the high-frequency motion feature
 HF_BAND = (2.0, 7.5)  # Hz; 8 Hz is above Nyquist at 15 fps
@@ -117,6 +117,7 @@ def compute_window(frames: list[FrameStats], dwell_s: float,
     )
     f["face_seen_frac"] = sum(1 for s in frames if s.valid and not s.face_stale) / n if n else 0.0
     f["lip_frac"] = sum(1 for s in frames if s.lip_contact) / n if n else 0.0
+    f["lip_tip_frac"] = sum(1 for s in frames if s.lip_tip_contact) / n if n else 0.0
     f["lip_dwell_s"] = lip_dwell_s
     f["hair_frac"] = sum(1 for s in frames if s.hair_contact) / n if n else 0.0
     f["hair_dwell_s"] = hair_dwell_s

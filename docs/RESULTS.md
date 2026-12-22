@@ -63,13 +63,13 @@ Full-pipeline replay, picking/biting/pulling mode, 20 synthetic participants × 
 
 | clip label | alerts (which behavior) | should alert? |
 |---|---|---|
-| picking | picking 18/20, nail 1/20 | yes |
+| picking | picking 14/20, nail 2/20, hair 3/20 | yes |
 | nail_biting | nail 17/20 | yes |
-| hair | hair 19/20, nail 1/20 | yes |
+| hair | hair 18/20, nail 1/20 | yes |
 | resting_chin | nail 11/20 | no |
 | scratch | nail 4/20 | no |
-| drinking | nail 7/20 | no |
+| drinking | nail 5/20 | no |
 | other_near_face | hair 4/20, nail 5/20 | no |
 | glasses, eating, none | none | no |
 
-The rules are more sensitive than the classifier was, and in these crude synthetic poses a resting hand often puts the thumb or knuckles on the lips. Real-world false-alarm rates need real testing. The Sensitivity slider and *False alarm* feedback lengthen the required contact time.
+Picking clips that pick at the lips or at the hairline now alert as nail biting or hair pulling, because a fingertip on the lips or a hand in the hair takes priority over picking. A knuckle at the lip while the fingertips are clearly picking elsewhere stays picking. The rules are more sensitive than the classifier was, and in these crude synthetic poses a resting hand often puts the thumb or knuckles on the lips. Real-world false-alarm rates need real testing. The Sensitivity slider and *False alarm* feedback lengthen the required contact time.

@@ -71,7 +71,7 @@ class Tuning:
     # Contact rules for nail biting and hair pulling (distances in face widths).
     lip_tip_thr: float = 0.06  # fingertip this close to the lips counts as on them
     knuckle_lip_thr: float = 0.08  # knuckle this close to the upper lip
-    hair_margin: float = 0.10  # hand points this far outside the head outline still touch hair
+    hair_margin: float = 0.35  # hand points this far outside the head outline (above the ears) still touch hair
     nail_min_dwell_s: float = 1.5  # lip contact must last this long (at the default sensitivity)
     hair_min_dwell_s: float = 2.0  # hair contact must last this long
     threshold_min: float = 0.5

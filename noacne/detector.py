@@ -120,9 +120,19 @@ def hair_score(f: dict[str, float], t: Tuning) -> float:
 
 def apply_contact_rules(scores: dict[str, float], f: dict[str, float], t: Tuning) -> dict[str, float]:
     """Nail biting and hair pulling come from the contact rules, not the
-    classifier (it only decides picking). Adds face_touch too."""
+    classifier (it only decides picking). Adds face_touch too.
+
+    Priorities, so the alert names one behavior:
+      * fingertip on the lips or hand in the hair -> nail biting / hair
+        pulling; picking is turned down
+      * only a knuckle at the upper lip while the fingertips are picking
+        somewhere else (curled fingers lying across the mouth) -> picking
+    """
     out = dict(scores)
-    out["nail_biting"] = nail_biting_score(f, t)
+    tips_on_lips = ramp(f["lip_tip_frac"], 0.4, 0.6)
+    contact = max(tips_on_lips, ramp(f["hair_frac"], 0.4, 0.6))
+    out["picking"] = out.get("picking", 0.0) * (1.0 - contact)
+    out["nail_biting"] = nail_biting_score(f, t) * (1.0 - (1.0 - tips_on_lips) * out["picking"])
     out["hair"] = hair_score(f, t)
     out["benign"] = min(out.get("benign", 1.0), 1.0 - max(out["nail_biting"], out["hair"]))
     out["face_touch"] = face_touch_score(f, t)
