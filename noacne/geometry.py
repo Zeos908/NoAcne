@@ -194,6 +194,11 @@ def _poly_dist(poly: np.ndarray, pt, scale: float) -> float:
 LIP_SPAN_FRAC = 0.85  # share of the mouth's half-width that counts as "on the lips"
 
 
+def _on_lips(ff: FaceFrame, p: np.ndarray, thr: float) -> bool:
+    lips = ff.mesh_px[list(LIPS_OUTLINE)].astype(np.float32).reshape(-1, 1, 2)
+    return _poly_dist(lips, p, ff.face_width) <= thr
+
+
 def lip_contact(ff: FaceFrame, hpx: np.ndarray, tip_thr: float = 0.06,
                 knuckle_thr: float = 0.08, h3: np.ndarray | None = None) -> tuple[bool, bool]:
     """Nail-biting cues: (a fingertip on or within tip_thr of the lips,
@@ -209,6 +214,11 @@ def lip_contact(ff: FaceFrame, hpx: np.ndarray, tip_thr: float = 0.06,
         hidden = hidden_tips(h3, lambda i: cv2.pointPolygonTest(
             lips, (float(hpx[i][0]), float(hpx[i][1])), True) / ff.face_width,
             z_tol_px=Z_BEHIND_TOL * ff.face_width)
+        # ... except the thumb. Biting the thumbnail bends the thumb with its
+        # base deep in the palm, so its knuckles sit behind the tip and often
+        # lower, and the hand hides it from the camera. At the lips the thumb
+        # tip is the part that bites.
+        hidden.discard(THUMB_TIP)
     tip = any(i not in hidden and abs(u[i]) <= half
               and _poly_dist(lips, hpx[i], ff.face_width) <= tip_thr for i in FINGERTIPS)
     upper = ff.mesh_px[list(UPPER_LIP)].astype(np.float32).reshape(-1, 1, 2)
@@ -305,6 +315,8 @@ def frame_stats(frame: FrameData, near_thr: float = 0.15, lip_tip_thr: float = 0
         # A curled fingertip behind its own knuckle isn't touching (fist under
         # the chin): treat it as out of reach for the "near" measurements.
         hidden = hidden_tips(h3, lambda i: ff.depth(hpx[i]), z_tol_px=Z_BEHIND_TOL * ff.face_width)
+        if tip and THUMB_TIP in hidden and _on_lips(ff, hpx[THUMB_TIP], lip_tip_thr):
+            hidden.discard(THUMB_TIP)  # thumbnail biting (see lip_contact)
         dists = np.array([DIST_CAP if i in hidden else ff.distance(hpx[i]) for i in FINGERTIPS])
         k = int(np.argmin(dists))
         touching = np.flatnonzero(dists < near_thr)

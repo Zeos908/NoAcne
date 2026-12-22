@@ -193,3 +193,31 @@ def test_fist_is_not_a_pinch():
     assert np.isnan(pinch)
     _, pinch, _ = hand_metrics(fist)
     assert np.isfinite(pinch)
+
+
+def _thumb_bite_frame():
+    """Biting the thumbnail behind the hand: fingers curled in front of the
+    mouth, the thumb bent with its tip at the lips and its own knuckles further
+    from the camera than the tip (the thumb's base sits deep in the palm)."""
+    from helpers import face_px, uv_to_px
+    from noacne.frames import FrameData, Hand
+    from noacne.synth import place_hand
+    pose = hand_pose({k: 0.85 for k in ("index", "middle", "ring", "pinky")}, thumb="tuck")
+    pose[2] = (-0.45, -0.42, 0.20)
+    pose[3] = (-0.45, -0.75, 0.15)
+    pose[4] = (-0.40, -0.55, -0.10)
+    fpx, _ = face_px()
+    hpx = place_hand(pose, 4, uv_to_px((0.0, 0.2)), -np.pi / 2, 160 * 0.65, False)
+    return FrameData(0.0, W, H, norm(fpx), False, [Hand(norm(hpx[:, :2], hpx[:, 2] / W), "Right")])
+
+
+def test_thumbnail_bitten_behind_the_hand_counts():
+    from noacne.geometry import FINGER_CHAIN, hand_3d, hidden_tips
+    fr = _thumb_bite_frame()
+    h3 = hand_3d(fr.hands[0].landmarks, W, H)
+    # The pose really is the tricky case: a curled thumb, knuckles behind its tip.
+    base, (ip,) = FINGER_CHAIN[4]
+    assert h3[base, 2] > h3[4, 2] + 0.05 * 160
+    assert 4 in hidden_tips(h3, lambda i: 0.0, z_tol_px=0.05 * 160)
+    # ... but at the lips the thumb is the part that bites, so it counts.
+    assert frame_stats(fr).lip_tip_contact
