@@ -15,6 +15,8 @@ People with body-focused repetitive behaviors (BFRBs) are often treated with **h
 - **Delete everything:** Settings → Privacy → *Delete all my data*.
 - Data and settings live in `%LOCALAPPDATA%\NoAcne\`. Settings → Privacy → *Open data folder* opens it.
 
+> **Submitting to the Presidential SI Challenge?** See [docs/SUBMISSION.md](docs/SUBMISSION.md): the checklist, proposal outline, video script and test plan.
+
 ## Download and run (easiest, no Python needed)
 
 1. Download **[NoAcne-windows.zip](https://github.com/Zeos908/NoAcne/releases/latest/download/NoAcne-windows.zip)** (from the [latest release](https://github.com/Zeos908/NoAcne/releases/latest)).
