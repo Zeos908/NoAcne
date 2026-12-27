@@ -47,6 +47,8 @@ def scenes():
     return [
         ("01_chin_rest_then_picking", "Chin resting stays quiet, then cheek picking alerts",
          "bfrb", [("resting_chin", 12.0, {}), ("picking", 12.0, {"region": 0})], 1),
+        ("01s_chin_rest_then_picking_short", "Chin resting stays quiet, then cheek picking alerts",
+         "bfrb", [("resting_chin", 4.0, {}), ("picking", 5.8, {"region": 0})], 1),  # ~10 s cut
         ("02_nail_biting", "Fingertips at the lips: nail-biting alert", "bfrb",
          [("none", 2.0, {}), ("nail_biting", 9.0, {})], 3),
         ("03_hair_pulling", "Hand in the hair: hair-pulling alert", "bfrb",

@@ -12,6 +12,7 @@ These are in [`docs/media/`](media/), ready to drop into the video. They are the
 | --- | --- | --- |
 | [`00_synthetic_reel.mp4`](media/00_synthetic_reel.mp4) | 75 s | All five scenes back to back |
 | [`01_chin_rest_then_picking.mp4`](media/01_chin_rest_then_picking.mp4) | 24 s | 12 s chin rest, quiet, with Benign at 1.00; then cheek picking: the Skin picking bar fills and "Alert: Skin picking" appears |
+| [`01s_chin_rest_then_picking_short.mp4`](media/01s_chin_rest_then_picking_short.mp4) | 10 s | Short cut of the same: 4 s chin rest, quiet; picking from 4 s; the alert shows from about 6.4 s to the end |
 | [`02_nail_biting.mp4`](media/02_nail_biting.mp4) | 11 s | Fingertips reach the lips: "contact: lips", the nail-biting bar crosses its tick, then the alert |
 | [`03_hair_pulling.mp4`](media/03_hair_pulling.mp4) | 12 s | Hand at the hairline: "contact: hair", then the hair-pulling alert |
 | [`04_glasses_and_eating.mp4`](media/04_glasses_and_eating.mp4) | 18 s | Adjusting glasses, then eating: hands near the face, no alerts |
