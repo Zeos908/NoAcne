@@ -104,7 +104,7 @@ class LiveView(QWidget):
         hint = QLabel("Skin picking: the classifier's confidence over the last 2 seconds. "
                       "Nail biting (fingertip on the lips or knuckle at the upper lip) and hair "
                       "pulling (any part of the hand in the hair) are contact timers: they cross "
-                      "the black tick after about 1.5 s and 2 s of contact. An alert needs ~1 s "
+                      "the black tick after about 1 s and 2 s of contact. An alert needs ~1 s "
                       "above the tick.", objectName="subtitle")
         hint.setWordWrap(True)
         for wd in (title, self.scorer_label, self.region, self.dist, self.contact, self.bars, self.alert, hint):
@@ -196,7 +196,7 @@ class ReplayDriver:
             img = self.np.full((out.frame.height, out.frame.width, 3), 28, self.np.uint8)
             draw_frame(img, out.frame, out.stats, self.view.t.near_thr)
             draw_status(img, out.stats)
-            _text(img, f"replay: {label}", (10, out.frame.height - 12), 0.6, (120, 255, 120))
+            _text(img, f"replay: {label}", (10, out.frame.height - 36), 0.6, (120, 255, 120))  # above "face held"
             self.view.on_preview(to_qimage(img), dict(self.pipe.last_scores), out.stats)
         if self.fi >= len(frames):
             self.offset += frames[-1].ts - frames[0].ts + 0.1

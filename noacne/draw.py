@@ -74,7 +74,11 @@ def draw_frame(img: np.ndarray, fr: FrameData, st: FrameStats | None = None,
 
 
 def _text(img, s, org, scale=0.5, color=(255, 255, 255), thick=1):
-    cv2.putText(img, s, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick + 1, cv2.LINE_AA)
+    # Dark outline from offset copies at the same thickness: a thicker stroke
+    # also widens OpenCV's letter spacing, which left ghost letters.
+    x, y = org
+    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)):
+        cv2.putText(img, s, (x + dx, y + dy), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thick, cv2.LINE_AA)
     cv2.putText(img, s, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thick, cv2.LINE_AA)
 
 

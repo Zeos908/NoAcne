@@ -130,7 +130,7 @@ Show that you understand the AI, not only that you have an app. Include the pipe
     - **One behavior per alert:** priority rules mean a finger on the lips is nail biting, not also picking.
     - **Confirmation:** 3 windows in a row above the threshold, a 30 s cooldown and at most one follow-up reminder.
 7. **Personalization:** "That wasn't me" saves that moment's measurements (never images), and NoAcne retrains in the background on the computer itself. A per-behavior sensitivity slider is in Settings.
-8. **The supportive nudge:** the screen-edge glow, an optional chime or notification, and a competing-response suggestion from habit reversal training (for example, clench your fists for 30 seconds).
+8. **The supportive nudge:** the screen-edge glow, an optional chime or notification, and a competing-response suggestion from habit reversal training (for example, gently clench your fists or hold a pen for 60 seconds).
 9. **Dashboard:** episodes by day, hour and face region, plus streaks and an export to a spreadsheet to share with a therapist.
 10. **What is original:** list 3–4 bullets in your own words, for example: face-relative coordinates with a scalp zone; the knuckles-in-between check with the thumb exception; a hybrid classifier-plus-rules design; on-device personalization from feedback; and privacy by design.
 
