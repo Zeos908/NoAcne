@@ -40,7 +40,8 @@ class Tracker:
     found, at most every `pose_interval_s`, and its last result is reused for
     up to `pose_hold_s`."""
 
-    def __init__(self, pose: bool = True, pose_interval_s: float = 0.4, pose_hold_s: float = 0.6):
+    def __init__(self, pose: bool = True, pose_interval_s: float = 0.4, pose_hold_s: float = 0.6,
+                 hand_conf: float = 0.5):
         import mediapipe as mp
         from mediapipe.tasks.python import BaseOptions, vision
 
@@ -50,8 +51,8 @@ class Tracker:
         self.hands = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=str(hand_path)),
             running_mode=mode, num_hands=2,
-            min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5,
-            min_tracking_confidence=0.5))
+            min_hand_detection_confidence=hand_conf, min_hand_presence_confidence=hand_conf,
+            min_tracking_confidence=hand_conf))
         self.face = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=str(face_path)),
             running_mode=mode, num_faces=1,

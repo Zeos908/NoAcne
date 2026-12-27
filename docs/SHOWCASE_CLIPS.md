@@ -27,6 +27,22 @@ The stills (`.png`) are frames from the same videos: each `_alert1.png` is taken
 
 ---
 
+## "How NoAcne sees you": your footage turning into the AI's view
+
+`scripts/ai_view_video.py` takes a clip of you and, halfway through, fades your footage into what NoAcne's models measured on it: the face mesh, regions, your hand's skeleton and body-pose arms. It's computed from *your* video by the app's own models and pipeline, so it is your real movements as the AI sees them, not a synthetic stand-in.
+
+| You have | Command |
+| --- | --- |
+| A plain webcam or phone video (cleanest: Windows **Camera** app, whole head and hands in frame) | `python scripts/ai_view_video.py clip.mp4` |
+| The same, but show the moment twice: real, then AI view | `python scripts/ai_view_video.py clip.mp4 --replay` |
+| A screen recording of Demo mode | `python scripts/ai_view_video.py screen.mp4 --region X,Y,W,H --hand-confidence 0.15` (the camera picture's rectangle; the sidebar keeps playing as recorded) |
+
+Options: `--switch-at 5.5` picks the switch time, `--mode skin|bfrb|both` picks which scores are shown, and `--no-panel` hides them. It needs ffmpeg and runs on your computer; nothing is uploaded.
+
+**Filming tips:** keep your whole head in frame (the face model loses a face cut off at the top), use good light, and touch your face *across* the halfway point, so the movement starts on real footage and finishes in the AI's view.
+
+---
+
 ## Before you film (10 minutes)
 
 ### Recording setup
